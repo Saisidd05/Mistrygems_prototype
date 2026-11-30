@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react'
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
 
 export interface User {
   id: string
@@ -84,7 +84,9 @@ const AUTH_KEY = 'mistry-auth'
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(() => {
     try {
-      const stored = localStorage.getItem(AUTH_KEY)
+      // Clear any legacy persistent localStorage session so closing the site expires login
+      localStorage.removeItem(AUTH_KEY)
+      const stored = sessionStorage.getItem(AUTH_KEY)
       if (stored) {
         const parsed = JSON.parse(stored)
         return parsed?.user || null
@@ -115,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: result.user,
         id: result.user.id
       }
-      localStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
       setUser(result.user)
       return { success: true, redirectTo: getDashboardPath(result.user) }
     } catch (err: unknown) {
@@ -144,7 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: result.user,
         id: result.user.id
       }
-      localStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
       setUser(result.user)
       return { success: true, redirectTo: getDashboardPath(result.user) }
     } catch (err: unknown) {
@@ -188,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: result.user,
         id: result.user.id
       }
-      localStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
       setUser(result.user)
       return { success: true, redirectTo: getDashboardPath(result.user) }
     } catch (err: unknown) {
@@ -217,7 +219,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: result.user,
         id: result.user.id
       }
-      localStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
       setUser(result.user)
       return { success: true, redirectTo: getDashboardPath(result.user) }
     } catch (err: unknown) {
@@ -228,13 +230,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = useCallback(async (profileData: Pick<User, 'workshopName' | 'workshopAddress' | 'gstin'>) => {
     try {
-      const saved = localStorage.getItem(AUTH_KEY)
+      const saved = sessionStorage.getItem(AUTH_KEY)
       const token = saved ? JSON.parse(saved)?.token : undefined
       const response = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` }, body: JSON.stringify({ action: 'update-profile', ...profileData }) })
       const result = await response.json() as AuthApiResponse
       if (!response.ok || !result.user) return { success: false, error: result.error || 'Unable to update workshop profile.' }
       const sessionData = { token, user: result.user, id: result.user.id }
-      localStorage.setItem(AUTH_KEY, JSON.stringify(sessionData)); setUser(result.user)
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData)); setUser(result.user)
       return { success: true }
     } catch (error: unknown) {
       return { success: false, error: error instanceof Error ? error.message : 'Unable to update workshop profile.' }
@@ -243,6 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     setUser(null)
+    sessionStorage.removeItem(AUTH_KEY)
     localStorage.removeItem(AUTH_KEY)
   }, [])
 

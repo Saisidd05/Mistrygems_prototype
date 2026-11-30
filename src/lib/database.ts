@@ -14,7 +14,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   // Authentication is always derived by the server from this signed token.
   let token: string | undefined
   try {
-    const saved = localStorage.getItem('mistry-auth')
+    const saved = sessionStorage.getItem('mistry-auth')
     if (saved) {
       const parsed = JSON.parse(saved)
       token = parsed?.token

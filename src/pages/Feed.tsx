@@ -36,7 +36,7 @@ interface FeedRequirement {
 interface SubmittedQuotation { id: string; requirementTitle: string; grandTotal: number; status: 'Pending' | 'Accepted' | 'Rejected'; createdAt: string }
 
 function getToken() {
-  const saved = localStorage.getItem('mistry-auth')
+  const saved = sessionStorage.getItem('mistry-auth')
   return saved ? JSON.parse(saved)?.token || '' : ''
 }
 

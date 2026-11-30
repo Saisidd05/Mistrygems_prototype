@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { Lock, User, ArrowRight, Mail, Building2, Wrench } from 'lucide-react'
 import { useAuth, getDashboardPath } from '../context/AuthContext'
@@ -26,13 +26,12 @@ export function Login() {
   const { login, isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
 
-  // Redirect already-authenticated users to their own dashboard
+  // If already authenticated, redirect straight to dashboard
   useEffect(() => {
     if (isAuthenticated && user) {
       navigate(getDashboardPath(user), { replace: true })
     }
   }, [isAuthenticated, user, navigate])
-
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

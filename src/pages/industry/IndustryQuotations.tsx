@@ -24,7 +24,7 @@ interface Quotation {
 }
 
 function getToken() {
-  const saved = localStorage.getItem('mistry-auth')
+  const saved = sessionStorage.getItem('mistry-auth')
   return saved ? JSON.parse(saved)?.token || '' : ''
 }
 

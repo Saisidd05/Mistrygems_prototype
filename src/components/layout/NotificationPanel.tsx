@@ -4,7 +4,7 @@ import { MessageCircle, Send, X, ChevronRight } from 'lucide-react'
 import { getAccountType, useAuth } from '../../context/AuthContext'
 
 function authHeaders(): HeadersInit {
-  const token = localStorage.getItem('token')
+  const token = sessionStorage.getItem('mistry-auth') ? JSON.parse(sessionStorage.getItem('mistry-auth')!)?.token : null
   return token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' }
 }
 
