@@ -102,7 +102,7 @@ export function Sidebar() {
       {mobileOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-[#03045E]/75 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-[#DDD0C8]/75 backdrop-blur-sm lg:hidden"
           onClick={closeMobile}
           aria-label="Close navigation menu"
         />
@@ -120,7 +120,7 @@ export function Sidebar() {
           'lg:fixed lg:flex lg:top-0 lg:left-0 lg:w-[264px] lg:transition-[transform,opacity,box-shadow] lg:duration-[360ms] lg:ease-in-out lg:will-change-transform',
           collapsed ? 'w-16' : 'w-60'
         )}
-        style={desktop ? { transform: dockOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)', opacity: dockOpen ? 1 : 0, boxShadow: dockOpen ? '0 0 34px rgba(0,180,216,.32)' : 'none' } : undefined}
+        style={desktop ? { transform: dockOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)', opacity: dockOpen ? 1 : 0, boxShadow: dockOpen ? '0 0 34px rgba(50,50,50,0.16)' : 'none' } : undefined}
         onMouseEnter={revealDock}
         onMouseLeave={queueClose}
       >
@@ -153,7 +153,7 @@ export function Sidebar() {
         {!collapsed && user && (
           <div className="px-4 py-3 border-b border-glass/10">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 bg-gradient-to-br from-[#0077B6] to-[#00B4D8] overflow-hidden">
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 bg-[#323232] text-[#DDD0C8] overflow-hidden">
                 {user.avatar && (user.avatar.startsWith('http') || user.avatar.startsWith('/')) ? (
                   <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
                 ) : (

@@ -40,11 +40,11 @@ interface StatCardProps {
 }
 
 const colorMap = {
-  blue: 'from-[#0077B6]/30 to-[#03045E]/20',
-  cyan: 'from-[#00B4D8]/30 to-[#0077B6]/20',
-  green: 'from-emerald-500/20 to-emerald-900/20',
-  amber: 'from-amber-500/20 to-amber-900/20',
-  violet: 'from-violet-500/20 to-violet-900/20',
+  blue: 'from-[#323232]/15 to-[#323232]/5',
+  cyan: 'from-[#323232]/12 to-[#5C5753]/10',
+  green: 'from-emerald-700/15 to-emerald-900/10',
+  amber: 'from-amber-700/15 to-amber-900/10',
+  violet: 'from-stone-700/15 to-stone-900/10',
 }
 
 export function StatCard({ label, value, icon, sub, trend, color = 'blue', className }: StatCardProps) {
@@ -63,9 +63,9 @@ export function StatCard({ label, value, icon, sub, trend, color = 'blue', class
         {trend && (
           <span className={cn(
             'text-xs font-semibold px-2 py-0.5 rounded-full',
-            trend === 'up' ? 'text-emerald-400 bg-emerald-400/10' :
-            trend === 'down' ? 'text-red-400 bg-red-400/10' :
-            'text-glass-dim bg-white/5'
+            trend === 'up' ? 'text-emerald-700 bg-emerald-700/10' :
+            trend === 'down' ? 'text-red-700 bg-red-700/10' :
+            'text-glass-dim bg-[#323232]/8'
           )}>
             {trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→'}
           </span>

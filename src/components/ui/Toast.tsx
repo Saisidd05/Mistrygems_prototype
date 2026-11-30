@@ -16,10 +16,10 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | undefined>(undefined)
 
 const icons = {
-  success: <CheckCircle size={16} className="text-emerald-400 flex-shrink-0" />,
-  error: <AlertCircle size={16} className="text-red-400 flex-shrink-0" />,
-  info: <Info size={16} className="text-[#00B4D8] flex-shrink-0" />,
-  warning: <AlertTriangle size={16} className="text-amber-400 flex-shrink-0" />,
+  success: <CheckCircle size={16} className="text-emerald-700 flex-shrink-0" />,
+  error: <AlertCircle size={16} className="text-red-700 flex-shrink-0" />,
+  info: <Info size={16} className="text-[#323232] flex-shrink-0" />,
+  warning: <AlertTriangle size={16} className="text-amber-700 flex-shrink-0" />,
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {

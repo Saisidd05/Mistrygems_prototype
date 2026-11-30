@@ -95,7 +95,7 @@ export function IndustryVendors() {
           {vendors.map(vendor => (
             <GlassCard key={vendor.id} className="p-5 flex flex-col gap-4">
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-sm font-bold text-white overflow-hidden">
+                <div className="w-11 h-11 rounded-xl bg-[#323232] flex items-center justify-center text-sm font-bold text-[#DDD0C8] overflow-hidden">
                   {vendor.avatar && (vendor.avatar.startsWith('http') || vendor.avatar.startsWith('/')) ? (
                     <img src={vendor.avatar} alt={vendor.name} className="w-full h-full object-cover" />
                   ) : (

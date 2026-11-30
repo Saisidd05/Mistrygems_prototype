@@ -10,12 +10,13 @@ type StatusPoint = { name: string; value: number; color: string }
 type PerformancePoint = { name: string; performance: number }
 
 const TOOLTIP_STYLE = {
-  backgroundColor: 'rgba(3,4,94,0.9)',
-  border: '1px solid rgba(0,180,216,0.25)',
+  backgroundColor: 'rgba(247,243,240,0.96)',
+  border: '1px solid rgba(50,50,50,0.2)',
   borderRadius: '12px',
-  color: '#CAF0F8',
+  color: '#323232',
   fontSize: '12px',
   backdropFilter: 'blur(20px)',
+  boxShadow: '0 8px 24px rgba(50,50,50,0.12)',
 }
 
 export function RevenueChart({ data }: { data: RevenuePoint[] }) {
@@ -24,18 +25,18 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
       <AreaChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
         <defs>
           <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#00B4D8" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#00B4D8" stopOpacity={0} />
+            <stop offset="5%" stopColor="#323232" stopOpacity={0.28} />
+            <stop offset="95%" stopColor="#323232" stopOpacity={0.02} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(144,224,239,0.05)" />
-        <XAxis dataKey="month" stroke="rgba(144,224,239,0.3)" tick={{ fontSize: 11, fill: 'rgba(144,224,239,0.5)' }} />
-        <YAxis stroke="rgba(144,224,239,0.3)" tick={{ fontSize: 11, fill: 'rgba(144,224,239,0.5)' }} tickFormatter={v => `₹${(v/1000).toFixed(0)}k`} />
+        <CartesianGrid strokeDasharray="3 3" stroke="rgba(50,50,50,0.08)" />
+        <XAxis dataKey="month" stroke="rgba(50,50,50,0.3)" tick={{ fontSize: 11, fill: 'rgba(50,50,50,0.65)' }} />
+        <YAxis stroke="rgba(50,50,50,0.3)" tick={{ fontSize: 11, fill: 'rgba(50,50,50,0.65)' }} tickFormatter={v => `₹${(v/1000).toFixed(0)}k`} />
         <Tooltip
           contentStyle={TOOLTIP_STYLE}
           formatter={(v: number) => [formatCurrency(v), 'Revenue']}
         />
-        <Area type="monotone" dataKey="revenue" stroke="#00B4D8" strokeWidth={2} fill="url(#revenueGrad)" dot={{ fill: '#00B4D8', r: 3 }} />
+        <Area type="monotone" dataKey="revenue" stroke="#323232" strokeWidth={2} fill="url(#revenueGrad)" dot={{ fill: '#323232', r: 3 }} />
       </AreaChart>
     </ResponsiveContainer>
   )
@@ -47,13 +48,13 @@ export function JobsBarChart({ data }: { data: RevenuePoint[] }) {
       <BarChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
         <defs>
           <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#0077B6" />
-            <stop offset="95%" stopColor="#00B4D8" />
+            <stop offset="5%" stopColor="#323232" />
+            <stop offset="95%" stopColor="#666666" />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(144,224,239,0.05)" />
-        <XAxis dataKey="month" stroke="rgba(144,224,239,0.3)" tick={{ fontSize: 11, fill: 'rgba(144,224,239,0.5)' }} />
-        <YAxis stroke="rgba(144,224,239,0.3)" tick={{ fontSize: 11, fill: 'rgba(144,224,239,0.5)' }} />
+        <CartesianGrid strokeDasharray="3 3" stroke="rgba(50,50,50,0.08)" />
+        <XAxis dataKey="month" stroke="rgba(50,50,50,0.3)" tick={{ fontSize: 11, fill: 'rgba(50,50,50,0.65)' }} />
+        <YAxis stroke="rgba(50,50,50,0.3)" tick={{ fontSize: 11, fill: 'rgba(50,50,50,0.65)' }} />
         <Tooltip contentStyle={TOOLTIP_STYLE} />
         <Bar dataKey="jobs" fill="url(#barGrad)" radius={[6, 6, 0, 0]} />
       </BarChart>
@@ -80,7 +81,7 @@ export function StatusPieChart({ data }: { data: StatusPoint[] }) {
         </Pie>
         <Tooltip contentStyle={TOOLTIP_STYLE} />
         <Legend
-          formatter={(v) => <span style={{ color: 'rgba(144,224,239,0.7)', fontSize: 11 }}>{v}</span>}
+          formatter={(v) => <span style={{ color: 'rgba(50,50,50,0.75)', fontSize: 11 }}>{v}</span>}
           iconSize={8}
           iconType="circle"
         />
@@ -95,12 +96,12 @@ export function PerformanceChart({ data }: { data: PerformancePoint[] }) {
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="perfGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="5%" stopColor="#03045E" />
-            <stop offset="95%" stopColor="#00B4D8" />
+            <stop offset="5%" stopColor="#323232" />
+            <stop offset="95%" stopColor="#5C5753" />
           </linearGradient>
         </defs>
-        <XAxis type="number" domain={[0, 100]} stroke="rgba(144,224,239,0.3)" tick={{ fontSize: 10, fill: 'rgba(144,224,239,0.5)' }} />
-        <YAxis type="category" dataKey="name" stroke="rgba(144,224,239,0.3)" tick={{ fontSize: 11, fill: 'rgba(144,224,239,0.5)' }} width={45} />
+        <XAxis type="number" domain={[0, 100]} stroke="rgba(50,50,50,0.3)" tick={{ fontSize: 10, fill: 'rgba(50,50,50,0.65)' }} />
+        <YAxis type="category" dataKey="name" stroke="rgba(50,50,50,0.3)" tick={{ fontSize: 11, fill: 'rgba(50,50,50,0.65)' }} width={45} />
         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => [`${v}%`, 'Performance']} />
         <Bar dataKey="performance" fill="url(#perfGrad)" radius={[0, 6, 6, 0]} />
       </BarChart>
@@ -108,7 +109,7 @@ export function PerformanceChart({ data }: { data: PerformancePoint[] }) {
   )
 }
 
-export function MiniLineChart({ data, color = '#00B4D8' }: { data: number[]; color?: string }) {
+export function MiniLineChart({ data, color = '#323232' }: { data: number[]; color?: string }) {
   const chartData = data.map((v, i) => ({ v, i }))
   return (
     <ResponsiveContainer width="100%" height={50}>

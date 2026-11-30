@@ -33,7 +33,7 @@ export function Dashboard() {
     if (entry) { entry.revenue += job.revenue || 0; entry.jobs += 1 } else result.push({ month, revenue: job.revenue || 0, jobs: 1 })
     return result
   }, [])
-  const statusColors: Record<string, string> = { New: '#94A3B8', 'In Progress': '#00B4D8', 'Quality Check': '#0077B6', Completed: '#10B981', Invoiced: '#8B5CF6', Procuring: '#F59E0B', Approved: '#00B4D8', Quoted: '#0077B6' }
+  const statusColors: Record<string, string> = { New: '#78716C', 'In Progress': '#4A4A4A', 'Quality Check': '#323232', Completed: '#10B981', Invoiced: '#8B5CF6', Procuring: '#F59E0B', Approved: '#5C5753', Quoted: '#1F1F1F' }
   const statusData = Object.entries(jobs.reduce<Record<string, number>>((counts, job) => ({ ...counts, [job.status]: (counts[job.status] || 0) + 1 }), {})).map(([name, value]) => ({ name, value, color: statusColors[name] || '#94A3B8' }))
   const customerNames = customers.map(c => c.name)
 

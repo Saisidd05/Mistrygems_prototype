@@ -27,13 +27,13 @@ export function IndustryDashboard() {
   return <div className="space-y-6">
     <div className="glass-card p-6 border-glass-bright"><span className="glass-badge mb-2">Industry workspace</span><h1 className="text-2xl font-bold font-sora gradient-text-bright">Welcome, {user?.name}</h1><p className="text-xs text-glass-dim mt-1">Manage industry requirements, vendors and purchase orders from one dedicated portal.</p></div>
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <StatCard label="Total Requirements" value={requirements.length} icon={<ClipboardList size={20} className="text-accent" />} sub="All posted requirements" color="blue" />
-      <StatCard label="Active Requirements" value={active} icon={<ClipboardList size={20} className="text-cyan-400" />} sub="Awaiting completion" color="cyan" />
-      <StatCard label="Quotations Received" value={quotations} icon={<Truck size={20} className="text-emerald-400" />} sub="Across your requirements" color="green" />
-      <StatCard label="Vendors Contacted" value="0" icon={<Building2 size={20} className="text-accent" />} sub="Your vendor network" color="blue" />
-      <StatCard label="Ongoing Orders" value={ongoing} icon={<FileText size={20} className="text-amber-400" />} sub="In production" color="amber" />
-      <StatCard label="Completed Orders" value={completed} icon={<FileText size={20} className="text-emerald-400" />} sub="Closed requirements" color="green" />
-      <StatCard label="Notifications" value="0" icon={<Building2 size={20} className="text-accent" />} sub="No unread updates" color="cyan" />
+      <StatCard label="Total Requirements" value={requirements.length} icon={<ClipboardList size={20} className="text-[#323232]" />} sub="All posted requirements" color="blue" />
+      <StatCard label="Active Requirements" value={active} icon={<ClipboardList size={20} className="text-[#323232]" />} sub="Awaiting completion" color="cyan" />
+      <StatCard label="Quotations Received" value={quotations} icon={<Truck size={20} className="text-emerald-700" />} sub="Across your requirements" color="green" />
+      <StatCard label="Vendors Contacted" value="0" icon={<Building2 size={20} className="text-[#323232]" />} sub="Your vendor network" color="blue" />
+      <StatCard label="Ongoing Orders" value={ongoing} icon={<FileText size={20} className="text-amber-700" />} sub="In production" color="amber" />
+      <StatCard label="Completed Orders" value={completed} icon={<FileText size={20} className="text-emerald-700" />} sub="Closed requirements" color="green" />
+      <StatCard label="Notifications" value="0" icon={<Building2 size={20} className="text-[#323232]" />} sub="No unread updates" color="cyan" />
     </div>
     <GlassCard className="p-6"><h2 className="text-sm font-bold font-sora text-highlight">Industry activity</h2><p className="py-12 text-center text-sm text-glass-dim">No industry activity yet. Create a requirement to get started.</p></GlassCard>
   </div>

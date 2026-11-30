@@ -13,7 +13,7 @@ export function Reports() {
     const month = new Date(job.createdAt).toLocaleString('en', { month: 'short' }); const entry = result.find(item => item.month === month)
     if (entry) { entry.revenue += job.revenue || 0; entry.jobs += 1 } else result.push({ month, revenue: job.revenue || 0, jobs: 1 }); return result
   }, [])
-  const statusData = Object.entries(jobs.reduce<Record<string, number>>((counts, job) => ({ ...counts, [job.status]: (counts[job.status] || 0) + 1 }), {})).map(([name, value]) => ({ name, value, color: '#00B4D8' }))
+  const statusData = Object.entries(jobs.reduce<Record<string, number>>((counts, job) => ({ ...counts, [job.status]: (counts[job.status] || 0) + 1 }), {})).map(([name, value]) => ({ name, value, color: '#323232' }))
 
   return (
     <div className="space-y-6">

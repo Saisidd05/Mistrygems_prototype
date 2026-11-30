@@ -234,7 +234,7 @@ export function WorkshopChats() {
         className="flex rounded-2xl overflow-hidden border border-glass/10"
         style={{
           height: 'calc(100vh - 200px)',
-          background: 'rgba(0,18,36,0.7)',
+          background: 'rgba(247,243,240,0.75)',
           backdropFilter: 'blur(20px)',
         }}
       >
@@ -244,9 +244,9 @@ export function WorkshopChats() {
         >
           <div
             className="flex items-center gap-2 px-4 py-3.5 border-b border-glass/10"
-            style={{ background: 'rgba(0,119,182,0.12)' }}
+            style={{ background: 'rgba(50,50,50,0.06)' }}
           >
-            <Users size={16} className="text-[#00B4D8]" />
+            <Users size={16} className="text-[#323232]" />
             <span className="text-sm font-semibold text-highlight">Conversations</span>
             <span className="ml-auto text-xs text-glass-dim">{threads.length}</span>
           </div>
@@ -264,9 +264,9 @@ export function WorkshopChats() {
                 <button
                   key={thread.customerId}
                   onClick={() => setActiveThread(thread)}
-                  className={`w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors border-b border-glass/5 hover:bg-white/5 ${activeThread?.customerId === thread.customerId ? 'bg-white/8 border-l-2 border-l-[#00B4D8]' : ''}`}
+                  className={`w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors border-b border-glass/10 hover:bg-[#323232]/5 ${activeThread?.customerId === thread.customerId ? 'bg-[#323232]/10 border-l-2 border-l-[#323232]' : ''}`}
                 >
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] flex-shrink-0">
                     {avatar(thread.customerName)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -277,7 +277,7 @@ export function WorkshopChats() {
                     <div className="flex items-center justify-between mt-0.5">
                       <p className="text-[11px] text-glass-dim truncate">{thread.lastMessage || 'No messages yet'}</p>
                       {thread.unread > 0 && (
-                        <span className="ml-2 flex-shrink-0 w-5 h-5 rounded-full bg-[#00B4D8] text-[9px] font-bold flex items-center justify-center text-white">
+                        <span className="ml-2 flex-shrink-0 w-5 h-5 rounded-full bg-[#323232] text-[9px] font-bold flex items-center justify-center text-[#DDD0C8]">
                           {thread.unread > 9 ? '9+' : thread.unread}
                         </span>
                       )}
@@ -310,24 +310,24 @@ export function WorkshopChats() {
               {/* Chat header */}
               <div
                 className="flex items-center gap-3 px-4 py-3.5 border-b border-glass/10"
-                style={{ background: 'rgba(0,119,182,0.12)' }}
+                style={{ background: 'rgba(50,50,50,0.06)' }}
               >
                 <button
-                  className="sm:hidden p-1 rounded-lg hover:bg-white/10 transition-colors text-glass-dim hover:text-highlight"
+                  className="sm:hidden p-1 rounded-lg hover:bg-[#323232]/10 transition-colors text-glass-dim hover:text-highlight"
                   onClick={() => setActiveThread(null)}
                   aria-label="Back to conversations"
                 >
                   <ArrowLeft size={18} />
                 </button>
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] flex-shrink-0">
                   {avatar(activeThread.customerName)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-bold text-highlight truncate">{activeThread.customerName}</p>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+                    <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-600 animate-pulse' : 'bg-stone-500'}`} />
                     <span className="text-[11px] text-glass-dim">
-                      {isTyping ? <span className="text-[#00B4D8] font-medium animate-pulse">typing...</span> : isOnline ? 'Online' : 'Offline'}
+                      {isTyping ? <span className="text-[#323232] font-medium animate-pulse">typing...</span> : isOnline ? 'Online' : 'Offline'}
                     </span>
                   </div>
                 </div>
@@ -358,11 +358,10 @@ export function WorkshopChats() {
                         <p className="text-[10px] text-glass-dim mb-1 ml-1">{msg.senderName}</p>
                       )}
                       <div
-                        className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
-                          msg.isSelf
-                            ? 'rounded-br-sm bg-gradient-to-br from-[#0077B6] to-[#00B4D8] text-white'
-                            : 'rounded-bl-sm bg-white/10 text-slate-100 border border-glass/20'
-                        }`}
+                        className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${msg.isSelf
+                            ? 'rounded-br-sm bg-[#323232] text-[#DDD0C8]'
+                            : 'rounded-bl-sm bg-white/70 text-[#323232] border border-[#323232]/15'
+                          }`}
                       >
                         {msg.text}
                       </div>
@@ -373,11 +372,11 @@ export function WorkshopChats() {
 
                 {/* Live typing indicator */}
                 {isTyping && (
-                  <div className="flex items-center gap-2 text-xs text-[#00B4D8] bg-white/5 border border-glass/10 rounded-xl px-3 py-1.5 w-fit">
+                  <div className="flex items-center gap-2 text-xs text-[#323232] bg-[#323232]/8 border border-[#323232]/15 rounded-xl px-3 py-1.5 w-fit">
                     <div className="flex gap-1">
-                      <span className="w-1.5 h-1.5 bg-[#00B4D8] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <span className="w-1.5 h-1.5 bg-[#00B4D8] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <span className="w-1.5 h-1.5 bg-[#00B4D8] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      <span className="w-1.5 h-1.5 bg-[#323232] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-1.5 h-1.5 bg-[#323232] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-1.5 h-1.5 bg-[#323232] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                     </div>
                     <span>{activeThread.customerName} is typing...</span>
                   </div>
@@ -388,7 +387,7 @@ export function WorkshopChats() {
               {/* Input */}
               <div
                 className="flex items-end gap-2 p-3 border-t border-glass/10"
-                style={{ background: 'rgba(0,18,36,0.5)' }}
+                style={{ background: 'rgba(221,208,200,0.45)' }}
               >
                 <textarea
                   value={text}
@@ -396,13 +395,13 @@ export function WorkshopChats() {
                   onKeyDown={handleKey}
                   placeholder={`Reply to ${activeThread.customerName}… (Enter to send)`}
                   rows={1}
-                  className="flex-1 resize-none rounded-xl px-3.5 py-2.5 text-sm bg-white/8 border border-glass/15 text-black placeholder:text-glass-dim focus:outline-none focus:border-[#00B4D8]/50 transition-colors max-h-[100px]"
+                  className="flex-1 resize-none rounded-xl px-3.5 py-2.5 text-sm bg-white/60 border border-[#323232]/20 text-[#323232] placeholder:text-glass-dim focus:outline-none focus:border-[#323232]/50 transition-colors max-h-[100px]"
                   style={{ lineHeight: '1.5' }}
                 />
                 <button
                   onClick={() => void handleSend()}
                   disabled={!text.trim() || sending}
-                  className="p-2.5 rounded-xl bg-gradient-to-br from-[#0077B6] to-[#00B4D8] text-white disabled:opacity-40 hover:opacity-90 transition-opacity flex-shrink-0"
+                  className="p-2.5 rounded-xl bg-[#323232] text-[#DDD0C8] disabled:opacity-40 hover:opacity-90 transition-opacity flex-shrink-0"
                   aria-label="Send reply"
                 >
                   <Send size={18} />

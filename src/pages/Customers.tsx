@@ -79,7 +79,7 @@ export function Customers() {
             <div>
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center font-bold text-white shadow-glow-sm">
+                  <div className="w-10 h-10 rounded-xl bg-[#323232] flex items-center justify-center font-bold text-[#DDD0C8] shadow-glow-sm">
                     {cust.avatar}
                   </div>
                   <div>

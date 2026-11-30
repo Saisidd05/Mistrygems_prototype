@@ -89,7 +89,7 @@ export function Topbar() {
           >
             <Bell size={18} />
             {unread > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#00B4D8] animate-pulse" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#323232] animate-pulse" />
             )}
           </button>
           {showNotifPanel && (
@@ -104,7 +104,7 @@ export function Topbar() {
             className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl hover:bg-white/5 transition-all"
             id="topbar-profile-btn"
           >
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-xs font-bold text-white overflow-hidden">
+            <div className="w-7 h-7 rounded-lg bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] overflow-hidden">
               {user?.avatar && (user.avatar.startsWith('http') || user.avatar.startsWith('/')) ? (
                 <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
               ) : (
@@ -116,15 +116,15 @@ export function Topbar() {
           </button>
 
           {showProfile && (
-            <div className="absolute right-0 top-full w-48 rounded-xl border border-[#0096C7] bg-[#0077B6] p-1 shadow-xl z-50">
-              <div className="px-3 py-2 border-b border-white/20">
-                <p className="text-xs font-semibold text-white">{user?.name}</p>
-                <p className="text-[10px] text-cyan-100">{isIndustry ? (user?.workshopName || 'Industry Account') : user?.role}</p>
+            <div className="absolute right-0 top-full w-48 rounded-xl border border-[#323232] bg-[#323232] p-1 shadow-xl z-50">
+              <div className="px-3 py-2 border-b border-[#DDD0C8]/20">
+                <p className="text-xs font-semibold text-[#DDD0C8]">{user?.name}</p>
+                <p className="text-[10px] text-[#DDD0C8]/75">{isIndustry ? (user?.workshopName || 'Industry Account') : user?.role}</p>
               </div>
               <button
                 type="button"
                 onClick={openProfile}
-                className="flex items-center gap-2 w-full px-3 py-2 text-xs text-white hover:bg-white/15 rounded-lg transition-all"
+                className="flex items-center gap-2 w-full px-3 py-2 text-xs text-[#DDD0C8] hover:bg-[#DDD0C8]/15 rounded-lg transition-all"
               >
                 Edit profile
               </button>

@@ -227,27 +227,27 @@ function ChatModal({
       <div
         className="relative z-10 w-full sm:w-[480px] h-[90vh] sm:h-[600px] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden"
         style={{
-          background: 'linear-gradient(135deg, rgba(0,18,36,0.97) 0%, rgba(0,40,70,0.97) 100%)',
-          border: '1px solid rgba(0,180,216,0.25)',
-          boxShadow: '0 24px 80px rgba(0,119,182,0.4)',
+          background: 'linear-gradient(135deg, #EFE9E4 0%, #DDD0C8 100%)',
+          border: '1px solid rgba(50,50,50,0.2)',
+          boxShadow: '0 24px 80px rgba(50,50,50,0.22)',
         }}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
         <div
           className="flex items-center gap-3 px-4 py-3.5 border-b"
-          style={{ borderColor: 'rgba(0,180,216,0.2)', background: 'rgba(0,119,182,0.15)' }}
+          style={{ borderColor: 'rgba(50,50,50,0.15)', background: 'rgba(50,50,50,0.06)' }}
         >
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+          <div className="w-9 h-9 rounded-full bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] flex-shrink-0">
             {workshop.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-white truncate">{workshop.name}</p>
-            <p className="text-[11px] text-[#00B4D8]">Workshop</p>
+            <p className="text-sm font-bold text-[#323232] truncate">{workshop.name}</p>
+            <p className="text-[11px] text-[#5C5753]">Workshop</p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-glass-dim hover:text-white"
+            className="p-1.5 rounded-lg hover:bg-[#323232]/10 transition-colors text-[#5C5753] hover:text-[#323232]"
             aria-label="Close chat"
           >
             <X size={18} />
@@ -279,11 +279,10 @@ function ChatModal({
                   <p className="text-[10px] text-glass-dim mb-1 ml-1">{msg.senderName}</p>
                 )}
                 <div
-                  className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
-                    msg.isSelf
-                      ? 'rounded-br-sm bg-gradient-to-br from-[#0077B6] to-[#00B4D8] text-white'
-                      : 'rounded-bl-sm bg-white/8 text-highlight border border-glass/10'
-                  }`}
+                  className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${msg.isSelf
+                      ? 'rounded-br-sm bg-[#323232] text-[#DDD0C8]'
+                      : 'rounded-bl-sm bg-white/70 text-[#323232] border border-[#323232]/15'
+                    }`}
                 >
                   {msg.text}
                 </div>
@@ -299,7 +298,7 @@ function ChatModal({
         {/* Input */}
         <div
           className="flex items-end gap-2 p-3 border-t"
-          style={{ borderColor: 'rgba(0,180,216,0.2)' }}
+          style={{ borderColor: 'rgba(50,50,50,0.15)' }}
         >
           <textarea
             value={text}
@@ -307,13 +306,13 @@ function ChatModal({
             onKeyDown={handleKey}
             placeholder="Type a message… (Enter to send)"
             rows={1}
-            className="flex-1 resize-none rounded-xl px-3.5 py-2.5 text-sm bg-white/8 border border-glass/15 text-black placeholder:text-glass-dim focus:outline-none focus:border-[#00B4D8]/50 transition-colors max-h-[100px]"
+            className="flex-1 resize-none rounded-xl px-3.5 py-2.5 text-sm bg-white/60 border border-[#323232]/20 text-[#323232] placeholder:text-[#5C5753] focus:outline-none focus:border-[#323232]/50 transition-colors max-h-[100px]"
             style={{ lineHeight: '1.5' }}
           />
           <button
             onClick={() => void handleSend()}
             disabled={!text.trim() || sending}
-            className="p-2.5 rounded-xl bg-gradient-to-br from-[#0077B6] to-[#00B4D8] text-white disabled:opacity-40 hover:opacity-90 transition-opacity flex-shrink-0"
+            className="p-2.5 rounded-xl bg-[#323232] text-[#DDD0C8] disabled:opacity-40 hover:opacity-90 transition-opacity flex-shrink-0"
             aria-label="Send message"
           >
             <Send size={18} />
@@ -388,7 +387,7 @@ function ReviewModal({
             placeholder="Share your experience with this workshop…"
             rows={4}
             maxLength={500}
-            className="w-full rounded-xl px-3.5 py-3 text-sm bg-white/5 border border-glass/15 text-black placeholder:text-glass-dim focus:outline-none focus:border-[#00B4D8]/50 resize-none transition-colors"
+            className="w-full rounded-xl px-3.5 py-3 text-sm bg-white/5 border border-glass/15 text-black placeholder:text-glass-dim focus:outline-none focus:border-[#DDD0C8]/50 resize-none transition-colors"
           />
           <p className="text-right text-[10px] text-glass-dim">{comment.length}/500</p>
         </div>
@@ -437,7 +436,7 @@ function DetailsModal({
             <p className="text-[10px] uppercase text-glass-dim">Phone Number</p>
             <a
               href={`tel:${vendor.phone.replace(/\s/g, '')}`}
-              className="mt-1 flex items-center gap-1.5 font-semibold text-[#00B4D8] hover:text-white transition-colors"
+              className="mt-1 flex items-center gap-1.5 font-semibold text-[#323232] hover:text-[#1F1F1F] transition-colors"
             >
               <Phone size={13} /> {vendor.phone}
             </a>
@@ -576,7 +575,7 @@ export function Vendors() {
             <GlassCard key={vendor.id} className="p-5 flex flex-col gap-4">
               {/* Avatar + name */}
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-sm font-bold text-white overflow-hidden flex-shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#323232] flex items-center justify-center text-sm font-bold text-[#DDD0C8] overflow-hidden flex-shrink-0">
                   {vendor.avatar && (vendor.avatar.startsWith('http') || vendor.avatar.startsWith('/')) ? (
                     <img src={vendor.avatar} alt={vendor.name} className="w-full h-full object-cover" />
                   ) : (
@@ -597,19 +596,19 @@ export function Vendors() {
               {/* Contact info */}
               <div className="space-y-1.5 text-xs text-glass">
                 <p className="flex items-start gap-2">
-                  <MapPin size={13} className="mt-0.5 text-[#00B4D8] flex-shrink-0" />
+                  <MapPin size={13} className="mt-0.5 text-[#323232] flex-shrink-0" />
                   <span className="line-clamp-2">{vendor.address || 'Address not available'}</span>
                 </p>
                 <p className="flex items-center gap-2">
-                  <Mail size={13} className="text-[#00B4D8] flex-shrink-0" />
+                  <Mail size={13} className="text-[#323232] flex-shrink-0" />
                   <span className="truncate">{vendor.email || 'Email not available'}</span>
                 </p>
                 {/* Phone number */}
                 <p className="flex items-center gap-2">
-                  <Phone size={13} className="text-[#00B4D8] flex-shrink-0" />
+                  <Phone size={13} className="text-[#323232] flex-shrink-0" />
                   <a
                     href={`tel:${vendor.phone.replace(/\s/g, '')}`}
-                    className="text-[#00B4D8] hover:text-white transition-colors font-medium"
+                    className="text-[#323232] hover:text-[#1F1F1F] transition-colors font-medium"
                     onClick={e => e.stopPropagation()}
                   >
                     {vendor.phone}
@@ -623,7 +622,7 @@ export function Vendors() {
                   {/* Chat */}
                   <button
                     onClick={() => setChatVendor(vendor)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#0077B6] to-[#00B4D8] text-white hover:opacity-90 transition-opacity"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#323232] text-[#DDD0C8] hover:bg-[#1F1F1F] transition-colors"
                     title="Chat with workshop"
                   >
                     <MessageCircle size={13} /> Chat
@@ -632,7 +631,7 @@ export function Vendors() {
                   {/* Call */}
                   <a
                     href={`tel:${vendor.phone.replace(/\s/g, '')}`}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#00B4D8]/40 text-[#00B4D8] hover:bg-[#00B4D8]/10 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#323232]/30 bg-[#DDD0C8] text-[#323232] hover:bg-[#323232]/10 transition-colors"
                     title="Call workshop"
                   >
                     <Phone size={13} /> Call
@@ -641,7 +640,7 @@ export function Vendors() {
                   {/* Write Review */}
                   <button
                     onClick={() => setReviewVendor(vendor)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-400/40 text-amber-400 hover:bg-amber-400/10 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-700/35 text-amber-800 hover:bg-amber-700/10 transition-colors"
                     title="Write a review"
                   >
                     <Star size={13} /> Review

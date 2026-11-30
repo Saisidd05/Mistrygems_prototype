@@ -17,7 +17,7 @@ function userFromRequest(req) {
     const payload = jwt.verify(header.slice(7), JWT_SECRET)
     const accountType =
       payload.accountType === 'industry' ||
-      String(payload.role || '').toLowerCase().includes('industry')
+        String(payload.role || '').toLowerCase().includes('industry')
         ? 'industry'
         : 'workshop'
     return typeof payload.id === 'string'
@@ -57,9 +57,9 @@ async function sendQuotationEmail({ toEmail, toName, workshopName, jobTitle, amo
         <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,sans-serif;">
           <div style="max-width:560px;margin:32px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
             <!-- Header -->
-            <div style="background:linear-gradient(135deg,#DDD0C8,#323232);padding:28px 32px;">
-              <p style="margin:0;color:#90E0EF;font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;">Mistry Gems Platform</p>
-              <h1 style="margin:8px 0 0;color:#CAF0F8;font-size:22px;">New Quotation Received</h1>
+            <div style="background:linear-gradient(135deg,#323232,#4A4A4A);padding:28px 32px;">
+              <p style="margin:0;color:#DDD0C8;font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;opacity:0.85;">Mistry Gems Platform</p>
+              <h1 style="margin:8px 0 0;color:#DDD0C8;font-size:22px;">New Quotation Received</h1>
             </div>
             <!-- Body -->
             <div style="padding:28px 32px;">
@@ -80,7 +80,7 @@ async function sendQuotationEmail({ toEmail, toName, workshopName, jobTitle, amo
                   </tr>
                   <tr>
                     <td style="padding:6px 0;color:#6B7280;font-size:12px;">Quoted Amount</td>
-                    <td style="padding:6px 0;color:#0077B6;font-size:15px;font-weight:700;">${formattedAmount}</td>
+                    <td style="padding:6px 0;color:#323232;font-size:15px;font-weight:700;">${formattedAmount}</td>
                   </tr>
                   <tr>
                     <td style="padding:6px 0;color:#6B7280;font-size:12px;">Quotation ID</td>
@@ -91,7 +91,7 @@ async function sendQuotationEmail({ toEmail, toName, workshopName, jobTitle, amo
               <!-- CTA Button -->
               <div style="text-align:center;margin:24px 0;">
                 <a href="${process.env.APP_URL || 'https://mistrygems.vercel.app'}/industry/quotations"
-                   style="display:inline-block;background:linear-gradient(135deg,#0077B6,#00B4D8);color:#fff;font-size:14px;font-weight:700;padding:12px 28px;border-radius:10px;text-decoration:none;">
+                   style="display:inline-block;background:#323232;color:#DDD0C8;font-size:14px;font-weight:700;padding:12px 28px;border-radius:10px;text-decoration:none;">
                   View Quotation →
                 </a>
               </div>
@@ -208,14 +208,14 @@ export default async function handler(req, res) {
     const toName = industryUser?.name || requirement.companyName || 'Industry Account'
 
     const emailSent = toEmail ? await sendQuotationEmail({
-        toEmail,
-        toName,
-        workshopName: user.name,
-        jobTitle: requirement.jobTitle,
-        amount: grandTotal,
-        requirementId,
-        quotationId: quotation.id,
-      }) : false
+      toEmail,
+      toName,
+      workshopName: user.name,
+      jobTitle: requirement.jobTitle,
+      amount: grandTotal,
+      requirementId,
+      quotationId: quotation.id,
+    }) : false
 
     const { _id, ...safeQuotation } = quotation
     return res.status(201).json({ ...safeQuotation, emailSent })

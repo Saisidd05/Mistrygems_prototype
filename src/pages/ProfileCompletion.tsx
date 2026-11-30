@@ -103,7 +103,7 @@ export function ProfileCompletion() {
           {googleData.profileImage ? (
             <img src={googleData.profileImage} alt="Google Avatar" className="w-10 h-10 rounded-full object-cover" />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
+            <div className="w-10 h-10 rounded-full bg-[#323232] flex items-center justify-center text-[#DDD0C8] font-bold text-sm">
               {googleData.name ? googleData.name[0].toUpperCase() : 'G'}
             </div>
           )}

@@ -331,7 +331,7 @@ export default function Signup() {
         {/* Divider */}
         <div className="relative my-5">
           <div className="border-t border-glass/10" />
-          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#061c3c] px-3 text-[10px] text-glass-dim tracking-wider font-semibold">
+          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#EFE9E4] rounded-full px-3 text-[10px] text-glass-dim tracking-wider font-semibold">
             OR SIGN UP WITH
           </span>
         </div>
@@ -339,7 +339,7 @@ export default function Signup() {
         {/* Google Authentication Link */}
         <Link
           to={`/login?type=${accountType}`}
-          className="w-full py-2.5 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white font-medium text-sm flex items-center justify-center transition-all duration-200 shadow-sm hover:border-accent/40"
+          className="w-full py-2.5 px-4 rounded-xl border border-[#323232]/20 bg-white/50 hover:bg-white/80 text-[#323232] font-medium text-sm flex items-center justify-center transition-all duration-200 shadow-sm hover:border-[#323232]/40"
         >
           <svg className="w-5 h-5 mr-2.5 shrink-0" viewBox="0 0 24 24">
             <path
@@ -366,7 +366,7 @@ export default function Signup() {
         <div className="mt-6 text-center border-t border-glass/10 pt-4">
           <p className="text-xs text-glass-dim">
             Already have a {accountType} account?{' '}
-            <Link to={`/login?type=${accountType}`} className="text-accent font-semibold hover:text-[#90E0EF] transition-colors ml-1">
+            <Link to={`/login?type=${accountType}`} className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors ml-1">
               Sign In
             </Link>
           </p>

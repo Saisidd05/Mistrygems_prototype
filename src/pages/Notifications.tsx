@@ -43,7 +43,7 @@ export function Notifications() {
                 {n.type === 'success' && <CheckCircle2 size={18} className="text-emerald-400" />}
                 {n.type === 'warning' && <AlertTriangle size={18} className="text-amber-400" />}
                 {n.type === 'error' && <ShieldAlert size={18} className="text-red-400" />}
-                {n.type === 'info' && <Info size={18} className="text-[#00B4D8]" />}
+                {n.type === 'info' && <Info size={18} className="text-[#323232]" />}
               </div>
 
               <div className="flex-1">

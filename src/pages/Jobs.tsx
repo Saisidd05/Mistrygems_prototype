@@ -112,16 +112,16 @@ export function Jobs() {
           </select>
 
           {/* Toggle View */}
-          <div className="flex p-1 rounded-xl bg-black/20 border border-glass/10 ml-auto">
+          <div className="flex p-1 rounded-xl bg-[#323232]/10 border border-glass/10 ml-auto">
             <button
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'table' ? 'bg-[#00B4D8]/20 text-highlight' : 'text-glass-dim'}`}
+              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'table' ? 'bg-[#323232] text-[#DDD0C8]' : 'text-glass-dim'}`}
             >
               <Table size={16} />
             </button>
             <button
               onClick={() => setViewMode('kanban')}
-              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'kanban' ? 'bg-[#00B4D8]/20 text-highlight' : 'text-glass-dim'}`}
+              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'kanban' ? 'bg-[#323232] text-[#DDD0C8]' : 'text-glass-dim'}`}
             >
               <Kanban size={16} />
             </button>
@@ -188,7 +188,7 @@ export function Jobs() {
               <div key={st} className="kanban-column flex flex-col gap-3">
                 <div className="flex items-center justify-between p-3 rounded-xl glass-card bg-white/5">
                   <span className="text-xs font-bold text-highlight">{st}</span>
-                  <span className="text-xs font-mono text-accent bg-[#00B4D8]/10 px-2 py-0.5 rounded-full">{colJobs.length}</span>
+                  <span className="text-xs font-mono text-accent bg-[#323232]/10 px-2 py-0.5 rounded-full">{colJobs.length}</span>
                 </div>
                 <div className="flex flex-col gap-3 flex-1">
                   {colJobs.map(job => (

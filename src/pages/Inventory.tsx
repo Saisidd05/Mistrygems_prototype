@@ -55,13 +55,13 @@ export function Inventory() {
       <div className="flex gap-3 border-b border-glass/10 pb-2">
         <button
           onClick={() => setTab('raw')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${tab === 'raw' ? 'bg-[#00B4D8]/20 text-highlight border border-[#00B4D8]/30' : 'text-glass-dim'}`}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${tab === 'raw' ? 'bg-[#323232] text-[#DDD0C8] border border-[#323232]' : 'text-glass-dim hover:text-[#323232]'}`}
         >
           Raw Materials ({rawMaterials.length})
         </button>
         <button
           onClick={() => setTab('finished')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${tab === 'finished' ? 'bg-[#00B4D8]/20 text-highlight border border-[#00B4D8]/30' : 'text-glass-dim'}`}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${tab === 'finished' ? 'bg-[#323232] text-[#DDD0C8] border border-[#323232]' : 'text-glass-dim hover:text-[#323232]'}`}
         >
           Finished Goods ({finishedGoods.length})
         </button>

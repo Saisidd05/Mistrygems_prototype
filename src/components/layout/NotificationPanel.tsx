@@ -127,21 +127,21 @@ export function NotificationPanel({ onClose }: Props) {
   return (
     <div
       ref={panelRef}
-      className="absolute right-0 top-full mt-2 w-80 z-50 rounded-2xl overflow-hidden shadow-2xl border border-white/10"
-      style={{ background: 'rgba(10,20,40,0.97)', backdropFilter: 'blur(20px)' }}
+      className="absolute right-0 top-full mt-2 w-80 z-50 rounded-2xl overflow-hidden shadow-2xl border border-[#323232]/20"
+      style={{ background: 'rgba(239,233,228,0.98)', backdropFilter: 'blur(20px)' }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[#323232]/15">
         <div className="flex items-center gap-2">
-          <MessageCircle size={15} className="text-[#00B4D8]" />
-          <span className="text-sm font-semibold text-white">Recent Chats</span>
+          <MessageCircle size={15} className="text-[#323232]" />
+          <span className="text-sm font-semibold text-[#323232]">Recent Chats</span>
           {threads.some(t => t.unread > 0) && (
-            <span className="text-[10px] bg-[#00B4D8] text-black font-bold px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] bg-[#323232] text-[#DDD0C8] font-bold px-1.5 py-0.5 rounded-full">
               {threads.reduce((acc, t) => acc + t.unread, 0)} new
             </span>
           )}
         </div>
-        <button onClick={onClose} className="text-white/40 hover:text-white transition-colors">
+        <button onClick={onClose} className="text-[#5C5753] hover:text-[#323232] transition-colors">
           <X size={14} />
         </button>
       </div>
@@ -149,38 +149,38 @@ export function NotificationPanel({ onClose }: Props) {
       {/* Body */}
       <div className="max-h-80 overflow-y-auto">
         {loading ? (
-          <p className="text-center text-xs text-white/40 py-8">Loading…</p>
+          <p className="text-center text-xs text-[#5C5753] py-8">Loading…</p>
         ) : threads.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-white/30">
+          <div className="flex flex-col items-center gap-2 py-10 text-[#5C5753]">
             <MessageCircle size={28} className="opacity-40" />
             <p className="text-xs">No conversations yet</p>
           </div>
         ) : (
           threads.map(thread => (
-            <div key={thread.id} className="border-b border-white/5 last:border-none">
+            <div key={thread.id} className="border-b border-[#323232]/10 last:border-none">
               {/* Thread row */}
-              <div className="flex items-start gap-3 px-4 py-3 hover:bg-white/5 transition-colors">
+              <div className="flex items-start gap-3 px-4 py-3 hover:bg-[#323232]/5 transition-colors">
                 {/* Avatar */}
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0077B6] to-[#00B4D8] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] flex-shrink-0">
                   {thread.name.charAt(0).toUpperCase()}
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0" onClick={() => openChat(thread)} style={{ cursor: 'pointer' }}>
                   <div className="flex items-center justify-between">
-                    <span className={`text-xs font-semibold truncate ${thread.unread > 0 ? 'text-white' : 'text-white/70'}`}>
+                    <span className={`text-xs font-semibold truncate ${thread.unread > 0 ? 'text-[#1F1F1F]' : 'text-[#323232]'}`}>
                       {thread.name}
                     </span>
                     <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                       {thread.unread > 0 && (
-                        <span className="w-4 h-4 rounded-full bg-[#00B4D8] text-black text-[9px] font-bold flex items-center justify-center">
+                        <span className="w-4 h-4 rounded-full bg-[#323232] text-[#DDD0C8] text-[9px] font-bold flex items-center justify-center">
                           {thread.unread > 9 ? '9+' : thread.unread}
                         </span>
                       )}
-                      <span className="text-[10px] text-white/30">{formatTime(thread.lastAt)}</span>
+                      <span className="text-[10px] text-[#5C5753]">{formatTime(thread.lastAt)}</span>
                     </div>
                   </div>
-                  <p className="text-[11px] text-white/40 truncate mt-0.5">{thread.lastMessage}</p>
+                  <p className="text-[11px] text-[#5C5753] truncate mt-0.5">{thread.lastMessage}</p>
                 </div>
 
                 {/* Actions */}
@@ -188,14 +188,14 @@ export function NotificationPanel({ onClose }: Props) {
                   <button
                     onClick={() => setReplyingTo(replyingTo?.id === thread.id ? null : thread)}
                     title="Quick reply"
-                    className={`p-1 rounded-lg transition-all text-xs ${replyingTo?.id === thread.id ? 'bg-[#00B4D8]/20 text-[#00B4D8]' : 'text-white/30 hover:text-[#00B4D8] hover:bg-white/5'}`}
+                    className={`p-1 rounded-lg transition-all text-xs ${replyingTo?.id === thread.id ? 'bg-[#323232] text-[#DDD0C8]' : 'text-[#5C5753] hover:text-[#323232] hover:bg-[#323232]/10'}`}
                   >
                     <Send size={13} />
                   </button>
                   <button
                     onClick={() => openChat(thread)}
                     title="Open chat"
-                    className="p-1 rounded-lg text-white/20 hover:text-white/70 hover:bg-white/5 transition-all"
+                    className="p-1 rounded-lg text-[#5C5753] hover:text-[#323232] hover:bg-[#323232]/10 transition-all"
                   >
                     <ChevronRight size={13} />
                   </button>
@@ -215,12 +215,12 @@ export function NotificationPanel({ onClose }: Props) {
                     }}
                     placeholder={`Reply to ${thread.name}…`}
                     rows={2}
-                    className="flex-1 resize-none rounded-xl px-3 py-2 text-xs text-black bg-white/90 placeholder:text-black/40 outline-none focus:ring-1 focus:ring-[#00B4D8]/50"
+                    className="flex-1 resize-none rounded-xl px-3 py-2 text-xs text-[#323232] bg-white/80 border border-[#323232]/20 placeholder:text-[#5C5753] outline-none focus:ring-1 focus:ring-[#323232]/40"
                   />
                   <button
                     onClick={() => void sendReply()}
                     disabled={sending || !replyText.trim()}
-                    className="p-2 rounded-xl bg-[#00B4D8] text-black disabled:opacity-40 hover:bg-[#0096C7] transition-all flex-shrink-0"
+                    className="p-2 rounded-xl bg-[#323232] text-[#DDD0C8] disabled:opacity-40 hover:bg-[#1F1F1F] transition-all flex-shrink-0"
                   >
                     <Send size={14} />
                   </button>
@@ -233,10 +233,10 @@ export function NotificationPanel({ onClose }: Props) {
 
       {/* Footer */}
       {threads.length > 0 && (
-        <div className="px-4 py-2.5 border-t border-white/10">
+        <div className="px-4 py-2.5 border-t border-[#323232]/15">
           <button
             onClick={() => { navigate(isIndustry ? '/industry/chats' : '/workshop/chats'); onClose() }}
-            className="text-[11px] text-[#00B4D8] hover:text-[#0096C7] transition-colors w-full text-center"
+            className="text-[11px] text-[#323232] font-semibold hover:text-[#1F1F1F] transition-colors w-full text-center"
           >
             View all chats →
           </button>

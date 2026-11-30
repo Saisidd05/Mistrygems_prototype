@@ -92,7 +92,7 @@ export function Landing() {
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
               <span className="text-xs font-mono text-glass-dim ml-2">mistrygems.app/dashboard</span>
             </div>
-            <span className="text-xs font-semibold text-accent bg-[#00B4D8]/10 px-3 py-1 rounded-full">Live Preview</span>
+            <span className="text-xs font-semibold text-[#323232] bg-[#323232]/10 px-3 py-1 rounded-full">Live Preview</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
@@ -149,7 +149,7 @@ export function Landing() {
                 'Work In Progress', 'Quality Check', 'Dispatch & Invoice'
               ].map((step, i, arr) => (
                 <React.Fragment key={step}>
-                  <span className="px-3 py-1.5 rounded-xl bg-[#0077B6]/20 border border-[#00B4D8]/30 text-highlight whitespace-nowrap">{step}</span>
+                  <span className="px-3 py-1.5 rounded-xl bg-[#323232]/10 border border-[#323232]/25 text-highlight whitespace-nowrap">{step}</span>
                   {i < arr.length - 1 && <ChevronRight size={14} className="text-accent flex-shrink-0" />}
                 </React.Fragment>
               ))}
@@ -225,7 +225,7 @@ export function Landing() {
 
             {/* Headquarters & Contact */}
             <div className="space-y-2">
-              <h4 className="font-bold text-[#67e8f9] font-sora text-xs tracking-wider mb-3">📍 Headquarters &amp; Contact</h4>
+              <h4 className="font-bold text-[#323232] font-sora text-xs tracking-wider mb-3">📍 Headquarters &amp; Contact</h4>
               <p className="font-semibold text-white text-[11px]">Lynklathe Solutions</p>
               <p className="leading-relaxed text-[11px]">
                 Agni College of Technology<br />

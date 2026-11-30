@@ -161,7 +161,7 @@ export function Login() {
                 setForgotEmail('')
                 setShowForgotModal(true)
               }}
-              className="text-[11px] text-accent hover:text-[#90E0EF] transition-colors"
+              className="text-[11px] text-accent hover:text-[#1F1F1F] transition-colors"
             >
               Forgot Password?
             </button>
@@ -175,7 +175,7 @@ export function Login() {
         {/* Divider */}
         <div className="relative my-6">
           <div className="border-t border-glass/10" />
-          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#061c3c] px-3 text-[10px] text-glass-dim tracking-wider font-semibold">
+          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#EFE9E4] px-3 text-[10px] text-glass-dim tracking-wider font-semibold rounded-full">
             OR CONTINUE WITH
           </span>
         </div>
@@ -187,7 +187,7 @@ export function Login() {
         <div className="mt-8 text-center border-t border-glass/10 pt-5">
           <p className="text-xs text-glass-dim">
             New to Mistry Gems?{' '}
-            <Link to={`/signup?type=${accountType}`} className="text-accent font-semibold hover:text-[#90E0EF] transition-colors ml-1">
+            <Link to={`/signup?type=${accountType}`} className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors ml-1">
               Create {accountType === 'workshop' ? 'Workshop' : 'Industry'} Account
             </Link>
           </p>
