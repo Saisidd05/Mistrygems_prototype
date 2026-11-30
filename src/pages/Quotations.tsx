@@ -15,6 +15,7 @@ export function Quotations() {
   const [quantity, setQuantity] = useState<number>(0)
   const [unitCost, setUnitCost] = useState<number>(0)
   const [gstRate, setGstRate] = useState<number>(18)
+  const [sending, setSending] = useState(false)
   const quotationRef = useRef(`QOT-${Date.now().toString().slice(-4)}`)
 
   const subtotal = quantity * unitCost
@@ -39,13 +40,20 @@ export function Quotations() {
     showToast('Print window opened — choose “Save as PDF” in the print dialog.', 'info')
   }
 
-  const handleSendQuotation = () => {
+  const handleSendQuotation = async () => {
+    if (sending) return
     if (!customer || !description.trim() || quantity <= 0 || unitCost <= 0) {
       showToast('Select a customer and complete the quotation details first.', 'warning')
       return
     }
-    addQuotation({ customer, description: description.trim(), quantity, unitCost, gstRate, amount: grandTotal, status: 'Sent' })
-    showToast(`Quotation sent to ${customer} via Email & WhatsApp!`, 'success')
+    setSending(true)
+    try {
+      await addQuotation({ customer, description: description.trim(), quantity, unitCost, gstRate, amount: grandTotal, status: 'Sent' })
+      showToast(`Quotation saved and marked as sent for ${customer}.`, 'success')
+      setDescription(''); setQuantity(0); setUnitCost(0)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Unable to save the quotation. Please try again.', 'error')
+    } finally { setSending(false) }
   }
 
   return (
@@ -153,7 +161,7 @@ export function Quotations() {
             <GlowButton variant="outline" className="flex-1" icon={<Printer size={16} />} onClick={handleDownloadPDF}>
               Print / Save PDF
             </GlowButton>
-            <GlowButton className="flex-1" icon={<Send size={16} />} onClick={handleSendQuotation}>
+            <GlowButton className="flex-1" icon={<Send size={16} />} onClick={() => void handleSendQuotation()} loading={sending} disabled={sending}>
               Send Quotation
             </GlowButton>
           </div>
