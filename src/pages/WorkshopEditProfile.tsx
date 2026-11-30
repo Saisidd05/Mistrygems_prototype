@@ -96,12 +96,15 @@ export function WorkshopEditProfile() {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
-    const { name, value, files } = e.target;
-    if (name === 'logo' && files) {
-      setForm((prev) => ({ ...prev, logo: files[0] }));
-    } else {
-      setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, value } = e.target;
+    if (name === 'logo') {
+      const files = (e.target as HTMLInputElement).files;
+      if (files && files[0]) {
+        setForm((prev) => ({ ...prev, logo: files[0] }));
+        return;
+      }
     }
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
