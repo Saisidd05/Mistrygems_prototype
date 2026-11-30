@@ -9,6 +9,29 @@ export default {
     extend: {
       colors: {
         primary: {
+          DEFAULT: '#323232',
+          50: '#E5E5E5',
+          100: '#CCCCCC',
+          200: '#B3B3B3',
+          300: '#999999',
+          400: '#808080',
+          500: '#666666',
+          600: '#4D4D4D',
+          700: '#333333',
+          800: '#1A1A1A',
+          900: '#0D0D0D',
+        },
+        secondary: {
+          DEFAULT: '#DDD0C8',
+          light: '#EEE8E0',
+        },
+        accent: {
+          DEFAULT: '#DDD0C8',
+        },
+        glass: '#DDD0C8',
+        highlight: '#DDD0C8',
+      },
+        primary: {
           DEFAULT: '#03045E',
           50: '#e8f4ff',
           100: '#c7e5ff',
@@ -116,6 +139,10 @@ export default {
         },
       },
       backgroundImage: {
+        'mesh-gradient': 'radial-gradient(ellipse at 20% 50%, #DDD0C8 0%, transparent 50%), radial-gradient(ellipse at 80% 50%, #323232 0%, transparent 50%), radial-gradient(ellipse at 50% 20%, #DDD0C8 0%, transparent 50%)',
+        'glass-gradient': 'linear-gradient(135deg, rgba(221, 208, 200,0.15) 0%, rgba(50,50,50,0.05) 100%)',
+        'border-gradient': 'linear-gradient(135deg, rgba(221, 208, 200,0.5), rgba(50,50,50,0.1))',
+      },
         'mesh-gradient': 'radial-gradient(ellipse at 20% 50%, #0077B6 0%, transparent 50%), radial-gradient(ellipse at 80% 50%, #00B4D8 0%, transparent 50%), radial-gradient(ellipse at 50% 20%, #03045E 0%, transparent 50%)',
         'glass-gradient': 'linear-gradient(135deg, rgba(144,224,239,0.15) 0%, rgba(0,180,216,0.05) 100%)',
         'border-gradient': 'linear-gradient(135deg, rgba(144,224,239,0.5), rgba(0,180,216,0.1))',

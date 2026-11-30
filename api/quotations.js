@@ -57,7 +57,7 @@ async function sendQuotationEmail({ toEmail, toName, workshopName, jobTitle, amo
         <body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,sans-serif;">
           <div style="max-width:560px;margin:32px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08);">
             <!-- Header -->
-            <div style="background:linear-gradient(135deg,#03045E,#0077B6);padding:28px 32px;">
+            <div style="background:linear-gradient(135deg,#DDD0C8,#323232);padding:28px 32px;">
               <p style="margin:0;color:#90E0EF;font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;">Mistry Gems Platform</p>
               <h1 style="margin:8px 0 0;color:#CAF0F8;font-size:22px;">New Quotation Received</h1>
             </div>
@@ -230,6 +230,12 @@ export default async function handler(req, res) {
     }
     const existing = await quotations.findOne({ id, industryCompanyId: user.companyId })
     if (!existing) return res.status(404).json({ error: 'Quotation not found.' })
+    const requirement = status === 'Accepted'
+      ? await requirements.findOne({ id: existing.requirementId, companyId: user.companyId })
+      : null
+    if (status === 'Accepted' && requirement?.acceptedQuotationId && requirement.acceptedQuotationId !== existing.id) {
+      return res.status(409).json({ error: 'A workshop has already been assigned to this requirement.' })
+    }
     if (existing.status === status) {
       const { _id, ...safeExisting } = existing
       return res.status(200).json(safeExisting)
@@ -241,6 +247,21 @@ export default async function handler(req, res) {
     )
     const doc = result?.value ?? result
     if (!doc) return res.status(404).json({ error: 'Quotation not found.' })
+
+    if (status === 'Accepted') {
+      await requirements.updateOne(
+        { id: existing.requirementId, companyId: user.companyId },
+        {
+          $set: {
+            status: 'In Production',
+            assignedWorkshop: existing.workshopName,
+            assignedWorkshopId: existing.workshopId,
+            acceptedQuotationId: existing.id,
+            acceptedAt: new Date().toISOString(),
+          },
+        },
+      )
+    }
 
     const users = workshopDb.collection('users')
     const notification = {

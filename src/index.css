@@ -6,18 +6,18 @@
 
 /* ─── Centralized Theme Variables ─────────────────────────────── */
 :root {
-  --deep: #03045E;
+  --deep: #DDD0C8;
   --primary: #0077B6;
   --secondary: #00B4D8;
   --accent: #90E0EF;
   --text: #CAF0F8;
   --text-muted: rgba(202, 240, 248, 0.65);
-  
+
   --card-bg: rgba(202, 240, 248, 0.08);
   --card-bg-hover: rgba(202, 240, 248, 0.14);
   --card-border: rgba(144, 224, 239, 0.2);
   --card-border-hover: rgba(0, 180, 216, 0.5);
-  
+
   --radius-custom: 18px;
 }
 
@@ -43,7 +43,8 @@
     overflow-x: hidden;
     min-height: 100vh;
     min-height: 100dvh;
-    cursor: none; /* Custom glowing blue cursor handles pointer */
+    cursor: none;
+    /* Custom glowing blue cursor handles pointer */
   }
 
   #root {
@@ -51,7 +52,11 @@
     min-height: 100dvh;
   }
 
-  a, button, input, select, textarea {
+  a,
+  button,
+  input,
+  select,
+  textarea {
     cursor: none !important;
   }
 
@@ -60,24 +65,31 @@
     width: 6px;
     height: 6px;
   }
+
   ::-webkit-scrollbar-track {
     background: rgba(3, 4, 94, 0.4);
   }
+
   ::-webkit-scrollbar-thumb {
     background: var(--primary);
     border-radius: 10px;
   }
+
   ::-webkit-scrollbar-thumb:hover {
     background: var(--secondary);
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: 'Sora', sans-serif;
     letter-spacing: -0.02em;
     color: var(--text);
   }
 
-  h4, h5, h6 {
+  h4,
+  h5,
+  h6 {
     font-family: 'Space Grotesk', sans-serif;
     color: var(--text);
   }
@@ -90,6 +102,7 @@
 
 /* ─── Component Layer ────────────────────────────────────────── */
 @layer components {
+
   /* Glassmorphism Card */
   .glass-card {
     background: var(--card-bg);
@@ -346,6 +359,7 @@
 }
 
 @media (pointer: coarse) {
+
   body,
   a,
   button,
@@ -424,24 +438,86 @@
 }
 
 .blueprint-gear-left,
-.blueprint-gear-right { will-change: transform; }
-.blueprint-float { transform-box: fill-box; transform-origin: center; animation: blueprint-float 18s ease-in-out infinite; }
-.blueprint-drift { animation: blueprint-drift 25s ease-in-out infinite; }
-.blueprint-drift-reverse { animation: blueprint-drift-reverse 31s ease-in-out infinite; }
-.blueprint-circuit { animation: blueprint-pulse 7s ease-in-out infinite; }
-.blueprint-particles { animation: blueprint-particles 16s ease-in-out infinite; }
+.blueprint-gear-right {
+  will-change: transform;
+}
 
-@keyframes blueprint-grid-drift { to { background-position: 80px 80px, 80px 80px, 20px 20px, 20px 20px; } }
-@keyframes blueprint-rotate { to { transform: rotate(360deg); } }
-@keyframes blueprint-rotate-reverse { to { transform: rotate(-360deg); } }
-@keyframes blueprint-float { 50% { transform: translateY(-13px); } }
-@keyframes blueprint-drift { 50% { transform: translate(13px, -8px); } }
-@keyframes blueprint-drift-reverse { 50% { transform: translate(-15px, 10px); } }
-@keyframes blueprint-pulse { 50% { opacity: 0.42; } }
-@keyframes blueprint-particles { 50% { transform: translate(9px, -20px); opacity: 0.4; } }
+.blueprint-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blueprint-float 18s ease-in-out infinite;
+}
+
+.blueprint-drift {
+  animation: blueprint-drift 25s ease-in-out infinite;
+}
+
+.blueprint-drift-reverse {
+  animation: blueprint-drift-reverse 31s ease-in-out infinite;
+}
+
+.blueprint-circuit {
+  animation: blueprint-pulse 7s ease-in-out infinite;
+}
+
+.blueprint-particles {
+  animation: blueprint-particles 16s ease-in-out infinite;
+}
+
+@keyframes blueprint-grid-drift {
+  to {
+    background-position: 80px 80px, 80px 80px, 20px 20px, 20px 20px;
+  }
+}
+
+@keyframes blueprint-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes blueprint-rotate-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes blueprint-float {
+  50% {
+    transform: translateY(-13px);
+  }
+}
+
+@keyframes blueprint-drift {
+  50% {
+    transform: translate(13px, -8px);
+  }
+}
+
+@keyframes blueprint-drift-reverse {
+  50% {
+    transform: translate(-15px, 10px);
+  }
+}
+
+@keyframes blueprint-pulse {
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes blueprint-particles {
+  50% {
+    transform: translate(9px, -20px);
+    opacity: 0.4;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .blueprint-gear animateTransform { display: none; }
+  .blueprint-gear animateTransform {
+    display: none;
+  }
+
   .engineering-grid,
   .blueprint-gear-left,
   .blueprint-gear-right,
@@ -449,7 +525,9 @@
   .blueprint-drift,
   .blueprint-drift-reverse,
   .blueprint-circuit,
-  .blueprint-particles { animation: none; }
+  .blueprint-particles {
+    animation: none;
+  }
 }
 
 /* ─── Custom Glowing Blue Cursor ─────────────────────────────── */
@@ -510,6 +588,7 @@
     border-color: var(--accent);
     box-shadow: 0 0 10px var(--secondary);
   }
+
   100% {
     width: 90px;
     height: 90px;
