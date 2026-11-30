@@ -90,7 +90,7 @@ export function Inventory() {
                 <th>Reorder Level</th>
                 <th>Unit Cost</th>
                 <th>Status</th>
-                <th className="flex items-center justify-between"><span>UPDATE</span><button onClick={() => setStockModal('in')} className="text-xs text-accent hover:text-highlight">Stock In / Out</button></th>
+                <th className="text-center">UPDATE</th>
               </tr>
             </thead>
             <tbody>
@@ -102,7 +102,7 @@ export function Inventory() {
                   <td className="text-xs">{rm.reorderLevel}</td>
                   <td className="text-xs">{formatCurrency(rm.unitCost)}</td>
                   <td><StatusBadge status={rm.status} dot /></td>
-                  <td className="text-right space-x-3">
+                  <td className="flex flex-col items-center space-y-1">
                     <button onClick={() => { setSelectedMaterial(rm.id); setStockModal('in') }} className="text-xs text-accent hover:text-highlight">Stock In / Out</button>
                     <button onClick={() => setEditingMaterial(rm)} className="text-xs text-accent hover:text-highlight">Edit</button>
                     <button
