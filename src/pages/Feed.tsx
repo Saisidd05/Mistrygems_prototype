@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Building2, CalendarDays, ClipboardList, FileText, IndianRupee,
-  MapPin, Package, RefreshCw, Send, MessageCircle, Info, Download
+  MapPin, Package, RefreshCw, Send, MessageCircle, Info, Download, ChevronLeft, ChevronRight, ZoomIn, ZoomOut
 } from 'lucide-react'
 import { GlassCard } from '../components/ui/GlassCard'
 import { GlowButton } from '../components/ui/GlowButton'
@@ -26,6 +26,8 @@ interface FeedRequirement {
   notes?: string
   drawingFile?: string
   technicalFile?: string
+  referenceImages?: string[]
+  images?: string[]
   status: 'Open' | 'Closed' | 'Matched' | 'In Production'
   createdAt: string
   companyName?: string
@@ -65,12 +67,22 @@ function attachmentMimeType(file: string) {
 }
 
 function attachmentSource(file: string) {
-  if (/^(data:|blob:|https?:\/\/)/i.test(file)) return file
+  if (/^(data:|blob:|https?:\/\/|\/)/i.test(file)) return file
   return `data:${attachmentMimeType(file)};base64,${file.replace(/\s/g, '')}`
 }
 
 function isImageAttachment(file: string) {
   return attachmentMimeType(file).startsWith('image/') || /\.(avif|gif|jpe?g|png|svg|webp)(?:$|[?#])/i.test(file)
+}
+
+function referenceImages(requirement: FeedRequirement) {
+  const files = [
+    requirement.drawingFile,
+    requirement.technicalFile,
+    ...(Array.isArray(requirement.referenceImages) ? requirement.referenceImages : []),
+    ...(Array.isArray(requirement.images) ? requirement.images : []),
+  ].filter((file): file is string => typeof file === 'string' && file.trim().length > 0 && isImageAttachment(file))
+  return [...new Set(files)]
 }
 
 function attachmentExtension(mimeType: string) {
@@ -244,7 +256,10 @@ export function Feed() {
   const [error, setError] = useState('')
   const [quoting, setQuoting] = useState<FeedRequirement | null>(null)
   const [details, setDetails] = useState<FeedRequirement | null>(null)
-  const [attachmentPreview, setAttachmentPreview] = useState<{ file: string; label: string } | null>(null)
+  const [attachmentPreview, setAttachmentPreview] = useState<{ files: string[]; index: number; label: string } | null>(null)
+  const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({})
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({})
+  const [previewZoom, setPreviewZoom] = useState(1)
   const [submitted, setSubmitted] = useState<SubmittedQuotation[]>([])
   const previousStatuses = useRef<Record<string, string>>({})
 
@@ -272,6 +287,16 @@ export function Feed() {
   }, [])
   useEffect(() => { void loadFeed(); void loadSubmitted(); const timer = window.setInterval(() => { void loadFeed(); void loadSubmitted() }, 30000); return () => window.clearInterval(timer) }, [loadFeed, loadSubmitted])
   useEffect(() => { submitted.forEach(q => { const previous = previousStatuses.current[q.id]; if (previous && previous !== q.status) { const message = `Your quotation for ${q.requirementTitle} was ${q.status.toLowerCase()}.`; showToast(message, q.status === 'Accepted' ? 'success' : 'warning'); if ('Notification' in window && Notification.permission === 'granted') new Notification('Mistry Gems', { body: message }) } previousStatuses.current[q.id] = q.status }) }, [submitted, showToast])
+  useEffect(() => {
+    if (!attachmentPreview) return
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft' && attachmentPreview.index > 0) setAttachmentPreview(current => current ? { ...current, index: current.index - 1 } : current)
+      if (event.key === 'ArrowRight' && attachmentPreview.index < attachmentPreview.files.length - 1) setAttachmentPreview(current => current ? { ...current, index: current.index + 1 } : current)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [attachmentPreview])
+  useEffect(() => { setPreviewZoom(1) }, [attachmentPreview?.index])
 
   return (
     <div className="space-y-6">
@@ -347,10 +372,26 @@ export function Feed() {
               <p className="flex items-center gap-1"><MapPin size={13} className="text-accent" />{item.deliveryLocation}</p>
             </div>
 
+            {referenceImages(item).length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-glass-dim">Reference images</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {referenceImages(item).filter(file => !failedImages[file]).map((file, index, files) => (
+                    <button key={file} type="button" onClick={() => setAttachmentPreview({ files, index, label: `${item.jobTitle} — reference image ${index + 1}` })} className="group relative min-h-36 overflow-hidden rounded-xl border border-glass/10 bg-white/5 text-left focus:outline-none focus:ring-2 focus:ring-accent">
+                      {!loadedImages[file] && <span className="absolute inset-0 animate-pulse bg-white/10" aria-label="Loading reference image" />}
+                      <img src={attachmentSource(file)} alt={`${item.jobTitle} reference image ${index + 1}`} loading="lazy" onLoad={() => setLoadedImages(current => ({ ...current, [file]: true }))} onError={() => setFailedImages(current => ({ ...current, [file]: true }))} className={`h-48 w-full object-contain p-2 transition duration-200 group-hover:scale-[1.02] ${loadedImages[file] ? 'opacity-100' : 'opacity-0'}`} />
+                      <span className="absolute bottom-2 right-2 rounded-md bg-[#323232]/85 px-2 py-1 text-[10px] text-[#DDD0C8] opacity-0 transition group-hover:opacity-100">Open preview</span>
+                    </button>
+                  ))}
+                </div>
+                {referenceImages(item).every(file => failedImages[file]) && <p className="mt-2 text-xs text-red-300">The reference image could not be loaded. Please refresh or ask the industry to upload it again.</p>}
+              </div>
+            )}
+
             {(item.drawingFile || item.technicalFile || item.notes) && (
               <div className="mt-4 flex flex-wrap gap-2">
-                {item.drawingFile && <AttachmentAction file={item.drawingFile} label="Open drawing" onPreview={(file, label) => setAttachmentPreview({ file, label })} />}
-                {item.technicalFile && <AttachmentAction file={item.technicalFile} label="Open attachment" onPreview={(file, label) => setAttachmentPreview({ file, label })} />}
+                {item.drawingFile && !isImageAttachment(item.drawingFile) && <AttachmentAction file={item.drawingFile} label="Open drawing" onPreview={() => undefined} />}
+                {item.technicalFile && !isImageAttachment(item.technicalFile) && <AttachmentAction file={item.technicalFile} label="Open attachment" onPreview={() => undefined} />}
                 {item.notes && <span className="text-xs text-glass-dim">{item.notes}</span>}
               </div>
             )}
@@ -369,7 +410,7 @@ export function Feed() {
         </Modal>
       )}
       {details && <Modal open={!!details} onClose={() => setDetails(null)} title={details.jobTitle} maxWidth="lg"><div className="space-y-4 text-sm text-glass"><p>{details.description}</p><div className="grid grid-cols-2 gap-3 text-xs"><p>Material: {details.materialSpecification}</p><p>Process: {details.manufacturingProcess}</p><p>Delivery: {formatDate(details.deliveryDate)}</p><p>Location: {details.deliveryLocation}</p></div><div className="grid sm:grid-cols-2 gap-3">{[details.drawingFile, details.technicalFile].filter(Boolean).map((file, index) => <div key={index} className="rounded-xl border border-glass/10 p-3">{typeof file === 'string' && isImageAttachment(file) ? <img src={attachmentSource(file)} alt="Requirement attachment" className="w-full max-h-56 object-contain rounded-lg" /> : <button type="button" onClick={() => void downloadAttachment(String(file), `requirement-attachment-${index + 1}`)} className="text-xs text-accent"><Download size={14} className="inline mr-1" />Download attachment</button>}</div>)}</div>{!details.drawingFile && !details.technicalFile && <p className="text-xs text-glass-dim">No drawings or images attached to this requirement.</p>}</div></Modal>}
-      {attachmentPreview && <Modal open={!!attachmentPreview} onClose={() => setAttachmentPreview(null)} title={attachmentPreview.label} maxWidth="lg"><div className="space-y-4"><img src={attachmentPreview.file} alt={attachmentPreview.label} className="w-full max-h-[70vh] object-contain rounded-lg" /><GlowButton size="sm" icon={<Download size={14} />} onClick={() => void downloadAttachment(attachmentPreview.file, attachmentPreview.label)}>Download image</GlowButton></div></Modal>}
+      {attachmentPreview && <Modal open={!!attachmentPreview} onClose={() => setAttachmentPreview(null)} title={attachmentPreview.label} maxWidth="lg"><div className="space-y-4"><div className="relative flex min-h-[55vh] items-center justify-center overflow-hidden rounded-xl border border-glass/10 bg-[#323232]"><img src={attachmentSource(attachmentPreview.files[attachmentPreview.index])} alt={attachmentPreview.label} onError={() => { showToast('This reference image is no longer available.', 'error'); setAttachmentPreview(null) }} className="max-h-[68vh] max-w-full object-contain transition-transform duration-200" style={{ transform: `scale(${previewZoom})` }} />{attachmentPreview.files.length > 1 && <><button type="button" aria-label="Previous image" disabled={attachmentPreview.index === 0} onClick={() => setAttachmentPreview(current => current ? { ...current, index: current.index - 1 } : current)} className="absolute left-3 rounded-full bg-[#323232]/90 p-2 text-[#DDD0C8] disabled:opacity-35"><ChevronLeft size={20} /></button><button type="button" aria-label="Next image" disabled={attachmentPreview.index === attachmentPreview.files.length - 1} onClick={() => setAttachmentPreview(current => current ? { ...current, index: current.index + 1 } : current)} className="absolute right-3 rounded-full bg-[#323232]/90 p-2 text-[#DDD0C8] disabled:opacity-35"><ChevronRight size={20} /></button></>}</div><div className="flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-glass-dim">{attachmentPreview.index + 1} of {attachmentPreview.files.length} · Use Escape to close</span><div className="flex gap-2"><GlowButton size="sm" variant="outline" icon={<ZoomOut size={14} />} onClick={() => setPreviewZoom(value => Math.max(1, Number((value - 0.25).toFixed(2))))}>Zoom out</GlowButton><GlowButton size="sm" variant="outline" icon={<ZoomIn size={14} />} onClick={() => setPreviewZoom(value => Math.min(3, Number((value + 0.25).toFixed(2))))}>Zoom in</GlowButton><GlowButton size="sm" icon={<Download size={14} />} onClick={() => void downloadAttachment(attachmentPreview.files[attachmentPreview.index], attachmentPreview.label)}>Download</GlowButton></div></div></div></Modal>}
     </div>
   )
 }

@@ -152,6 +152,16 @@ export default async function handler(req, res) {
       if (password.length < 8) {
         return res.status(400).json({ error: 'Password must be at least 8 characters long.' })
       }
+      if (normalizedAccountType === 'workshop') {
+        const requiredFields = ['mobile', 'city', 'state', 'pinCode', 'workshopType', 'specialization', 'yearEstablished']
+        if (requiredFields.some(field => !String(profile[field] || '').trim())) return res.status(400).json({ error: 'Please complete all required workshop details.' })
+        if (!/^[6-9]\d{9}$/.test(String(profile.mobile).trim())) return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' })
+        if (!/^\d{6}$/.test(String(profile.pinCode).trim())) return res.status(400).json({ error: 'PIN code must contain exactly 6 digits.' })
+        if (profile.alternativeMobile && !/^[6-9]\d{9}$/.test(String(profile.alternativeMobile).trim())) return res.status(400).json({ error: 'Enter a valid 10-digit alternative mobile number.' })
+        if (profile.gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/i.test(String(profile.gstin).trim())) return res.status(400).json({ error: 'Enter a valid GST number.' })
+        const established = Number(profile.yearEstablished)
+        if (!Number.isInteger(established) || established < 1800 || established > new Date().getFullYear()) return res.status(400).json({ error: 'Enter a valid year of establishment.' })
+      }
 
       // Check unique constraints
       const emailExists = await users.findOne({ email: normalizedEmail })
@@ -163,6 +173,7 @@ export default async function handler(req, res) {
         return res.status(409).json({ error: 'This username is already taken.' })
       }
 
+      const workshopId = normalizedAccountType === 'workshop' ? `WS-${Date.now()}-${randomBytes(3).toString('hex').toUpperCase()}` : undefined
       const user = {
         id: `USER-${Date.now()}`,
         name: String(profile.name).trim(),
@@ -170,6 +181,22 @@ export default async function handler(req, res) {
         email: normalizedEmail,
         workshopName: String(profile.workshopName).trim(),
         workshopAddress: String(profile.workshopAddress).trim(),
+        ...(workshopId ? {
+          workshopId,
+          mobile: String(profile.mobile).trim(),
+          city: String(profile.city).trim(),
+          state: String(profile.state).trim(),
+          pinCode: String(profile.pinCode).trim(),
+          workshopType: String(profile.workshopType).trim(),
+          specialization: String(profile.specialization).trim(),
+          yearEstablished: Number(profile.yearEstablished),
+          gstin: String(profile.gstin || '').trim(),
+          businessRegistrationNumber: String(profile.businessRegistrationNumber || '').trim(),
+          website: String(profile.website || '').trim(),
+          alternativeMobile: String(profile.alternativeMobile || '').trim(),
+          logo: String(profile.logo || ''),
+          businessDescription: String(profile.businessDescription || '').trim(),
+        } : {}),
         workshop: {
           name: String(profile.workshopName).trim(),
           address: String(profile.workshopAddress).trim()

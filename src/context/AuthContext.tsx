@@ -8,6 +8,14 @@ export interface User {
   workshopName: string
   workshopAddress: string
   gstin?: string
+  workshopId?: string
+  mobile?: string
+  city?: string
+  state?: string
+  pinCode?: string
+  workshopType?: string
+  specialization?: string
+  yearEstablished?: number
   avatar: string
   role: string
   accountType?: 'workshop' | 'industry'
@@ -32,6 +40,19 @@ export interface SignupData {
   workshopAddress: string
   password: string
   accountType?: 'workshop' | 'industry'
+  mobile?: string
+  city?: string
+  state?: string
+  pinCode?: string
+  workshopType?: string
+  specialization?: string
+  yearEstablished?: string
+  gstin?: string
+  businessRegistrationNumber?: string
+  website?: string
+  alternativeMobile?: string
+  logo?: string
+  businessDescription?: string
 }
 
 export interface GoogleProfileData {
