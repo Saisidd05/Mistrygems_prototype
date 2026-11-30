@@ -32,6 +32,7 @@ interface ChatThread {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getToken() {
+  const saved = localStorage.getItem('mistry-auth')
   const saved = sessionStorage.getItem('mistry-auth')
   return saved ? (JSON.parse(saved)?.token ?? '') : ''
 }
@@ -399,8 +400,8 @@ export function IndustryChats() {
                       )}
                       <div
                         className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${msg.isSelf
-                            ? 'rounded-br-sm bg-[#323232] text-[#DDD0C8]'
-                            : 'rounded-bl-sm bg-white/70 text-[#323232] border border-[#323232]/15'
+                          ? 'rounded-br-sm bg-[#323232] text-[#DDD0C8]'
+                          : 'rounded-bl-sm bg-white/70 text-[#323232] border border-[#323232]/15'
                           }`}
                       >
                         {msg.text}

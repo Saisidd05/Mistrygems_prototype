@@ -8,7 +8,7 @@ import { AnimatedBackground } from '../components/ui/AnimatedBackground'
 export function ProfileCompletion() {
   const navigate = useNavigate()
   const { completeGoogleProfile } = useAuth()
-  
+
   const [googleData, setGoogleData] = useState<GoogleDetails | null>(null)
   const [username, setUsername] = useState('')
   const [workshopName, setWorkshopName] = useState('')

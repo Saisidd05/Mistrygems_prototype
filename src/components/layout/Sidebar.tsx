@@ -34,8 +34,8 @@ const industryNavItems: NavItem[] = [
   { label: 'My Requirements', path: '/industry/requirements', icon: <ClipboardList size={18} /> },
   { label: 'Quotations', path: '/industry/quotations', icon: <FileText size={18} /> },
   { label: 'Purchase Orders', path: '/industry/purchase-orders', icon: <Receipt size={18} /> },
-  { label: 'Production Tracking', path: '/industry/production-tracking', icon: <Truck size={18} /> },
-  { label: 'Quality Check', path: '/industry/quality-check', icon: <FileCheck size={18} /> },
+
+
   { label: 'Delivery Tracking', path: '/industry/delivery-tracking', icon: <MapPin size={18} /> },
   { label: 'Registered Workshops', path: '/industry/vendors', icon: <Building2 size={18} /> },
   { label: 'Workshop Chats', path: '/industry/chats', icon: <MessageCircle size={18} /> },
