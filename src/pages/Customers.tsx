@@ -27,12 +27,12 @@ export function Customers() {
     c.city.toLowerCase().includes(search.toLowerCase())
   )
 
-  const handleFormSubmit = (data: Omit<Customer, 'id'>) => {
+  const handleFormSubmit = async (data: Omit<Customer, 'id'>) => {
     if (editingCustomer) {
       updateCustomer(editingCustomer.id, data)
       showToast(`Customer ${data.name} updated successfully!`, 'success')
     } else {
-      addCustomer(data)
+      await addCustomer(data)
       showToast('New customer added successfully!', 'success')
     }
     setOpenModal(false)

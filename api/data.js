@@ -29,6 +29,24 @@ function getCollectionName(req) {
   return typeof value === 'string' && allowedCollections.has(value) ? value : null
 }
 
+function customerValidation(document) {
+  const name = typeof document.name === 'string' ? document.name.trim() : ''
+  const email = typeof document.email === 'string' ? document.email.trim().toLowerCase() : ''
+  const phone = typeof document.phone === 'string' ? document.phone.replace(/\D/g, '') : ''
+  const address = typeof document.address === 'string' ? document.address.trim() : ''
+  const city = typeof document.city === 'string' ? document.city.trim() : ''
+  const state = typeof document.state === 'string' ? document.state.trim() : ''
+  const pinCode = typeof document.pinCode === 'string' ? document.pinCode.trim() : ''
+  if (name.length < 2) return { error: 'Customer full name is required.' }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'A valid customer email address is required.' }
+  if (!/^[6-9]\d{9}$/.test(phone)) return { error: 'Enter a valid 10-digit Indian mobile number.' }
+  if (address.length < 3) return { error: 'Customer address is required.' }
+  if (city.length < 2) return { error: 'Customer city is required.' }
+  if (state.length < 2) return { error: 'Customer state is required.' }
+  if (!/^\d{6}$/.test(pinCode)) return { error: 'PIN code must contain exactly 6 digits.' }
+  return { value: { ...document, name, email, phone, address, city, state, pinCode, company: typeof document.company === 'string' ? document.company.trim() : '' } }
+}
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Allow', 'GET, POST, PUT, DELETE, OPTIONS')
@@ -85,6 +103,13 @@ export default async function handler(req, res) {
       }
 
       const { _id, ...safeDocument } = document
+      if (collectionName === 'customers') {
+        const validation = customerValidation(safeDocument)
+        if (validation.error) return res.status(400).json({ error: validation.error })
+        Object.assign(safeDocument, validation.value)
+        const duplicate = await collection.findOne({ ownerId: String(userId), $or: [{ email: safeDocument.email }, { phone: safeDocument.phone }] })
+        if (duplicate) return res.status(409).json({ error: 'A customer with this email address or mobile number already exists.' })
+      }
       // Enforce ownership so shared/sample documents are not created.
       safeDocument.ownerId = String(userId)
       if (isIndustryCollection) safeDocument.companyId = String(companyId)

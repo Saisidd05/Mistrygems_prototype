@@ -6,7 +6,7 @@ import type { Customer, FinishedGood, Invoice, Job, Notification, Quotation, Raw
 
 interface AppDataContextType {
   jobs: Job[]; addJob: (value: Omit<Job, 'id' | 'createdAt'>) => void; updateJob: (id: string, value: Partial<Job>) => void; deleteJob: (id: string) => void
-  customers: Customer[]; addCustomer: (value: Omit<Customer, 'id'>) => void; updateCustomer: (id: string, value: Partial<Customer>) => void; deleteCustomer: (id: string) => void
+  customers: Customer[]; addCustomer: (value: Omit<Customer, 'id'>) => Promise<void>; updateCustomer: (id: string, value: Partial<Customer>) => void; deleteCustomer: (id: string) => void
   notifications: Notification[]; markNotificationRead: (id: string) => void; markAllRead: () => void; deleteNotification: (id: string) => void
   invoices: Invoice[]; addInvoice: (value: Omit<Invoice, 'id' | 'createdAt'>) => void; updateInvoice: (id: string, value: Partial<Invoice>) => void
   rawMaterials: RawMaterial[]; finishedGoods: FinishedGood[]; addRawMaterial: (value: Omit<RawMaterial, 'id' | 'status'>) => void; updateRawMaterial: (id: string, value: Partial<RawMaterial>) => void; deleteRawMaterial: (id: string) => void
@@ -45,7 +45,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const addJob = useCallback((value: Omit<Job, 'id' | 'createdAt'>) => create('jobs', { ...value, id: id('JOB'), createdAt: new Date().toISOString() }, setJobs), [])
   const updateJob = useCallback((recordId: string, value: Partial<Job>) => update('jobs', recordId, value, setJobs), []); const deleteJob = useCallback((recordId: string) => remove('jobs', recordId, setJobs), [])
-  const addCustomer = useCallback((value: Omit<Customer, 'id'>) => create('customers', { ...value, id: id('CUST') }, setCustomers), []); const updateCustomer = useCallback((recordId: string, value: Partial<Customer>) => update('customers', recordId, value, setCustomers), []); const deleteCustomer = useCallback((recordId: string) => remove('customers', recordId, setCustomers), [])
+  const addCustomer = useCallback(async (value: Omit<Customer, 'id'>) => {
+    const saved = await database.create('customers', { ...value, id: id('CUST') })
+    setCustomers(current => [...current, saved])
+  }, []); const updateCustomer = useCallback((recordId: string, value: Partial<Customer>) => update('customers', recordId, value, setCustomers), []); const deleteCustomer = useCallback((recordId: string) => remove('customers', recordId, setCustomers), [])
   const markNotificationRead = useCallback((recordId: string) => update('notifications', recordId, { read: true }, setNotifications), []); const markAllRead = useCallback(() => notifications.filter(item => !item.read).forEach(item => update('notifications', item.id, { read: true }, setNotifications)), [notifications]); const deleteNotification = useCallback((recordId: string) => remove('notifications', recordId, setNotifications), [])
   const addInvoice = useCallback((value: Omit<Invoice, 'id' | 'createdAt'>) => create('invoices', { ...value, id: id('INV'), createdAt: new Date().toISOString() }, setInvoices), []); const updateInvoice = useCallback((recordId: string, value: Partial<Invoice>) => update('invoices', recordId, value, setInvoices), [])
   const addRawMaterial = useCallback((value: Omit<RawMaterial, 'id' | 'status'>) => create('rawMaterials', { ...value, id: id('RM'), status: stockStatus(value) }, setRawMaterials), []); const updateRawMaterial = useCallback((recordId: string, value: Partial<RawMaterial>) => { const current = rawMaterials.find(item => item.id === recordId); if (current) update('rawMaterials', recordId, { ...value, status: stockStatus({ ...current, ...value }) }, setRawMaterials) }, [rawMaterials]); const deleteRawMaterial = useCallback((recordId: string) => remove('rawMaterials', recordId, setRawMaterials), [])

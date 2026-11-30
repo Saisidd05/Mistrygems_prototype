@@ -3,7 +3,7 @@ export type Priority = 'High' | 'Medium' | 'Low'
 export type JobMode = 'Workshop Procures' | 'Client Supplies'
 
 export interface Job { id: string; customer: string; description: string; priority: Priority; deadline: string; status: JobStatus; revenue: number; createdAt: string; mode: JobMode }
-export interface Customer { id: string; name: string; company: string; email: string; phone: string; city: string; totalJobs: number; totalRevenue: number; status: 'Active' | 'Inactive'; avatar: string }
+export interface Customer { id: string; name: string; company: string; email: string; phone: string; address?: string; city: string; state?: string; pinCode?: string; totalJobs: number; totalRevenue: number; status: 'Active' | 'Inactive'; avatar: string }
 export interface Notification { id: string; title: string; message: string; type: 'info' | 'success' | 'warning' | 'error'; time: string; read: boolean; group: 'Today' | 'Yesterday' | 'Older'; channel: 'whatsapp' | 'sms' | 'in-app' }
 export type InvoiceStatus = 'Draft' | 'Sent' | 'Paid' | 'Overdue'
 export interface Invoice { id: string; jobId: string; customer: string; amount: number; status: InvoiceStatus; dueDate: string; createdAt: string }
