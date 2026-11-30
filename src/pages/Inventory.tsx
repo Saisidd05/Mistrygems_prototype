@@ -90,7 +90,7 @@ export function Inventory() {
                 <th>Reorder Level</th>
                 <th>Unit Cost</th>
                 <th>Status</th>
-                <th className="flex items-center justify-between"><span className="text-base font-medium">UPDATE</span><button onClick={() => setStockModal('in')} className="text-xs text-accent hover:text-highlight">Stock In / Out</button></th>
+                <th className="flex items-center justify-between"><span>UPDATE</span><button onClick={() => setStockModal('in')} className="text-xs text-accent hover:text-highlight">Stock In / Out</button></th>
               </tr>
             </thead>
             <tbody>
