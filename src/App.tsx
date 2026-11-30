@@ -29,7 +29,8 @@ import { IndustryChats } from './pages/industry/IndustryChats'
 import { IndustryQuotations } from './pages/industry/IndustryQuotations'
 
 function RoleProtectedRoute({ accountType, children }: { accountType: 'workshop' | 'industry'; children: React.ReactNode }) {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, user, isSessionReady } = useAuth()
+  if (!isSessionReady) return null
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />
   }
@@ -38,7 +39,8 @@ function RoleProtectedRoute({ accountType, children }: { accountType: 'workshop'
 }
 
 function LegacyWorkshopRedirect({ path }: { path: string }) {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, user, isSessionReady } = useAuth()
+  if (!isSessionReady) return null
   if (!isAuthenticated || !user) return <Navigate to="/login" replace />
   return <Navigate to={getAccountType(user) === 'workshop' ? `/workshop/${path}` : getDashboardPath(user)} replace />
 }

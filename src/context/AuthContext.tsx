@@ -75,6 +75,7 @@ interface AuthContextType {
   updateProfile: (profileData: Pick<User, 'workshopName' | 'workshopAddress' | 'gstin'>) => Promise<{ success: boolean; error?: string }>
   logout: () => void
   isAuthenticated: boolean
+  isSessionReady: boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -96,6 +97,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return null
     }
   })
+  const [isSessionReady, setIsSessionReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    const validateSavedSession = async () => {
+      const saved = sessionStorage.getItem(AUTH_KEY)
+      if (!saved) {
+        if (active) setIsSessionReady(true)
+        return
+      }
+
+      try {
+        const parsed = JSON.parse(saved)
+        if (!parsed?.token) throw new Error('Missing authentication token.')
+        const response = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${parsed.token}` },
+          body: JSON.stringify({ action: 'session' }),
+        })
+        const result = await response.json() as AuthApiResponse
+        if (!response.ok || !result.user) throw new Error(result.error || 'Session expired.')
+        if (!active) return
+        const sessionData = { token: parsed.token, user: result.user, id: result.user.id }
+        sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+        setUser(result.user)
+      } catch {
+        sessionStorage.removeItem(AUTH_KEY)
+        localStorage.removeItem(AUTH_KEY)
+        if (active) setUser(null)
+      } finally {
+        if (active) setIsSessionReady(true)
+      }
+    }
+
+    void validateSavedSession()
+    return () => { active = false }
+  }, [])
 
   const login = useCallback(async (usernameOrEmail: string, password: string, accountType: 'workshop' | 'industry' = 'workshop') => {
     try {
@@ -247,6 +286,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
     sessionStorage.removeItem(AUTH_KEY)
     localStorage.removeItem(AUTH_KEY)
+    setIsSessionReady(true)
   }, [])
 
   return (
@@ -258,7 +298,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       completeGoogleProfile,
       updateProfile,
       logout,
-      isAuthenticated: !!user
+      isAuthenticated: !!user,
+      isSessionReady
     }}>
       {children}
     </AuthContext.Provider>

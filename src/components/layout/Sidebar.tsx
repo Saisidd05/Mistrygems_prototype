@@ -57,7 +57,7 @@ export function Sidebar() {
   const handleLogout = () => {
     closeMobile()
     logout()
-    navigate('/login')
+    navigate('/', { replace: true })
   }
 
   const handleBrandClick = () => {

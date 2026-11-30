@@ -56,7 +56,7 @@ export function Topbar() {
 
   const handleLogout = () => {
     logout()
-    navigate('/login')
+    navigate('/', { replace: true })
   }
   const openProfile = () => { setWorkshopName(user?.workshopName || ''); setWorkshopAddress(user?.workshopAddress || ''); setGstin(user?.gstin || ''); setEditingProfile(true); setShowProfile(false) }
   const saveProfile = async (event: React.FormEvent) => { event.preventDefault(); const result = await updateProfile({ workshopName, workshopAddress, gstin }); showToast(result.success ? 'Profile updated.' : result.error || 'Could not update profile.', result.success ? 'success' : 'error'); if (result.success) setEditingProfile(false) }
@@ -88,9 +88,7 @@ export function Topbar() {
             aria-label="Notifications"
           >
             <Bell size={18} />
-            {unread > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#323232] animate-pulse" />
-            )}
+            {unread > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-[#323232] px-1 text-center text-[9px] font-bold leading-4 text-[#DDD0C8]">{unread > 99 ? '99+' : unread}</span>}
           </button>
           {showNotifPanel && (
             <NotificationPanel onClose={() => setShowNotifPanel(false)} />

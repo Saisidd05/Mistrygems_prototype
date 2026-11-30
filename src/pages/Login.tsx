@@ -23,15 +23,15 @@ export function Login() {
   const [forgotSuccess, setForgotSuccess] = useState('')
   const [forgotLoading, setForgotLoading] = useState(false)
 
-  const { login, isAuthenticated, user } = useAuth()
+  const { login, isAuthenticated, isSessionReady, user } = useAuth()
   const navigate = useNavigate()
 
   // If already authenticated, redirect straight to dashboard
   useEffect(() => {
-    if (isAuthenticated && user) {
+    if (isSessionReady && isAuthenticated && user) {
       navigate(getDashboardPath(user), { replace: true })
     }
-  }, [isAuthenticated, user, navigate])
+  }, [isAuthenticated, isSessionReady, user, navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

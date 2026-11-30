@@ -118,6 +118,14 @@ export default async function handler(req, res) {
       console.warn('User uniqueness indexes could not be created because legacy duplicates exist.')
     }
 
+    if (action === 'session') {
+      const userId = authenticatedUserId(req)
+      if (!userId) return res.status(401).json({ error: 'A valid authentication token is required.' })
+      const user = await users.findOne({ id: userId })
+      if (!user) return res.status(401).json({ error: 'User session is no longer valid.' })
+      return res.status(200).json({ user: publicUser(user) })
+    }
+
     if (action === 'update-profile') {
       const userId = authenticatedUserId(req)
       if (!userId) return res.status(401).json({ error: 'A valid authentication token is required.' })
