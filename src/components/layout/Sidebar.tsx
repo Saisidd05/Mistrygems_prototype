@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Briefcase, Users, ClipboardList, X,
   FileText, BarChart2, LogOut, Package, Receipt, Rss,
-  Truck, FileCheck, MapPin, UserCircle, Building2, MessageCircle
+  Truck, FileCheck, MapPin, UserCircle, Building2, MessageCircle, Settings
 } from 'lucide-react'
 import { getAccountType, useAuth } from '../../context/AuthContext'
 import { useSidebar } from '../../context/SidebarContext'
@@ -187,8 +187,17 @@ export function Sidebar() {
           })}
         </nav>
 
-        {/* Logout */}
-        <div className="p-2 border-t border-glass/10">
+        {/* Account Settings & Logout */}
+        <div className="p-2 border-t border-glass/10 space-y-0.5">
+          <NavLink
+            to={isIndustry ? '/industry/account-settings' : '/workshop/account-settings'}
+            onClick={closeMobile}
+            className={({ isActive }) => cn('sidebar-item', isActive && 'active', collapsed && 'justify-center')}
+            title={collapsed ? 'Account Settings' : undefined}
+          >
+            <Settings size={18} className="flex-shrink-0" />
+            {!collapsed && <span className="truncate text-sm">Account Settings</span>}
+          </NavLink>
           <button
             onClick={handleLogout}
             className={cn('sidebar-item w-full text-red-400/70 hover:text-red-400 hover:bg-red-500/10', collapsed && 'justify-center')}

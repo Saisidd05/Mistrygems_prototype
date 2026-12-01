@@ -10,18 +10,29 @@ export interface User {
   gstin?: string
   workshopId?: string
   mobile?: string
+  alternativeMobile?: string
+  phone?: string
   city?: string
   state?: string
   pinCode?: string
+  workshopPhone?: string
+  workshopEmail?: string
   workshopType?: string
   specialization?: string
-  yearEstablished?: number
+  yearEstablished?: number | null
+  companyName?: string
+  companyAddress?: string
+  officialPhone?: string
+  officialEmail?: string
+  industryType?: string
   avatar: string
   role: string
   accountType?: 'workshop' | 'industry'
   authProvider: 'local' | 'google'
   googleId?: string
   profileImage?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 export type AccountType = 'workshop' | 'industry'
@@ -93,7 +104,8 @@ interface AuthContextType {
   signup: (userData: SignupData) => Promise<{ success: boolean; redirectTo?: string; error?: string }>
   loginWithGoogle: (credential: string, accountType?: AccountType) => Promise<{ success: boolean; redirectTo?: string; isNewUser?: boolean; googleDetails?: GoogleDetails; error?: string }>
   completeGoogleProfile: (profileData: GoogleProfileData) => Promise<{ success: boolean; redirectTo?: string; error?: string }>
-  updateProfile: (profileData: Pick<User, 'workshopName' | 'workshopAddress' | 'gstin'>) => Promise<{ success: boolean; error?: string }>
+  refreshProfile: () => Promise<User | null>
+  updateProfile: (profileData: Partial<User> & { mode?: 'account-settings' }) => Promise<{ success: boolean; user?: User; error?: string }>
   logout: () => void
   isAuthenticated: boolean
   isSessionReady: boolean
@@ -288,18 +300,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const updateProfile = useCallback(async (profileData: Pick<User, 'workshopName' | 'workshopAddress' | 'gstin'>) => {
+  const refreshProfile = useCallback(async (): Promise<User | null> => {
+    try {
+      const saved = sessionStorage.getItem(AUTH_KEY)
+      const parsed = saved ? JSON.parse(saved) : null
+      const token = parsed?.token
+      if (!token) return null
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'get-profile' }),
+      })
+      const result = await response.json() as AuthApiResponse
+      if (!response.ok || !result.user) return null
+      const sessionData = { token, user: result.user, id: result.user.id }
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+      setUser(result.user)
+      return result.user
+    } catch {
+      return null
+    }
+  }, [])
+
+  const updateProfile = useCallback(async (profileData: Partial<User> & { mode?: 'account-settings' }) => {
     try {
       const saved = sessionStorage.getItem(AUTH_KEY)
       const token = saved ? JSON.parse(saved)?.token : undefined
-      const response = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` }, body: JSON.stringify({ action: 'update-profile', ...profileData }) })
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
+        body: JSON.stringify({ action: 'update-profile', ...profileData }),
+      })
       const result = await response.json() as AuthApiResponse
-      if (!response.ok || !result.user) return { success: false, error: result.error || 'Unable to update workshop profile.' }
-      const sessionData = { token, user: result.user, id: result.user.id }
-      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData)); setUser(result.user)
-      return { success: true }
+      if (!response.ok || !result.user) return { success: false, error: result.error || 'Unable to update account profile.' }
+      const nextToken = result.token || token
+      const sessionData = { token: nextToken, user: result.user, id: result.user.id }
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(sessionData))
+      setUser(result.user)
+      return { success: true, user: result.user }
     } catch (error: unknown) {
-      return { success: false, error: error instanceof Error ? error.message : 'Unable to update workshop profile.' }
+      return { success: false, error: error instanceof Error ? error.message : 'Unable to update account profile.' }
     }
   }, [])
 
@@ -317,6 +357,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signup,
       loginWithGoogle,
       completeGoogleProfile,
+      refreshProfile,
       updateProfile,
       logout,
       isAuthenticated: !!user,

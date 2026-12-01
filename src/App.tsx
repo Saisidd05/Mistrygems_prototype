@@ -28,6 +28,7 @@ import { Vendors } from './pages/industry/Vendors'
 import { IndustryChats } from './pages/industry/IndustryChats'
 import { IndustryQuotations } from './pages/industry/IndustryQuotations'
 import { PurchaseHistory } from './pages/industry/PurchaseHistory'
+import { WorkshopAccountSettings, IndustryAccountSettings } from './pages/AccountSettings'
 
 function RoleProtectedRoute({ accountType, children }: { accountType: 'workshop' | 'industry'; children: React.ReactNode }) {
   const { isAuthenticated, user, isSessionReady } = useAuth()
@@ -73,6 +74,7 @@ export default function App() {
                 <Route path="/workshop/notifications" element={<RoleProtectedRoute accountType="workshop"><Notifications /></RoleProtectedRoute>} />
                 <Route path="/workshop/reports" element={<RoleProtectedRoute accountType="workshop"><Reports /></RoleProtectedRoute>} />
                 <Route path="/workshop/chats" element={<RoleProtectedRoute accountType="workshop"><WorkshopChats /></RoleProtectedRoute>} />
+                <Route path="/workshop/account-settings" element={<RoleProtectedRoute accountType="workshop"><WorkshopAccountSettings /></RoleProtectedRoute>} />
 
                 {/* Industry routes: dedicated layout, navigation and pages. */}
                 <Route path="/industry/dashboard" element={<RoleProtectedRoute accountType="industry"><IndustryDashboard /></RoleProtectedRoute>} />
@@ -88,6 +90,7 @@ export default function App() {
                 <Route path="/industry/delivery-tracking" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Delivery Tracking" description="Monitor dispatch, transport, tracking and delivery confirmation." /></RoleProtectedRoute>} />
                 <Route path="/industry/notifications" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Notifications" description="Stay informed about quotes, production, quality and delivery updates." /></RoleProtectedRoute>} />
                 <Route path="/industry/company-profile" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Company Profile" description="Manage your company details, GST number, contacts and business description." /></RoleProtectedRoute>} />
+                <Route path="/industry/account-settings" element={<RoleProtectedRoute accountType="industry"><IndustryAccountSettings /></RoleProtectedRoute>} />
 
                 {/* Preserve existing workshop bookmarks without exposing them to Industry accounts. */}
                 <Route path="/dashboard" element={<LegacyWorkshopRedirect path="dashboard" />} />
