@@ -37,8 +37,15 @@ export default async function handler(req, res) {
     if (req.method === 'PUT') {
       const { _id, id: ignoredId, ownerId, companyId, ...updates } = req.body?.updates || {}
       const result = await collection.findOneAndUpdate({ id, ...filter }, { $set: updates }, { returnDocument: 'after' })
-      if (!result.value) return res.status(404).json({ error: 'Record not found.' })
-      const { _id: ignored, ...record } = result.value; return res.status(200).json(record)
+      const doc = result?.value ?? result
+      if (!doc) return res.status(404).json({ error: 'Record not found.' })
+      if (collectionName === 'requirements' && updates.status === 'Closed') {
+        await (await getIndustryDatabase()).collection('purchaseOrders').updateMany(
+          { requirementId: id, companyId: user.companyId, orderStatus: { $nin: ['Completed', 'Delivered', 'Cancelled'] } },
+          { $set: { orderStatus: 'Completed', completionDate: new Date().toISOString(), updatedAt: new Date().toISOString() } }
+        )
+      }
+      const { _id: ignored, ...record } = doc; return res.status(200).json(record)
     }
     if (req.method === 'DELETE') { const result = await collection.deleteOne({ id, ...filter }); return result.deletedCount ? res.status(204).end() : res.status(404).json({ error: 'Record not found.' }) }
     res.setHeader('Allow', 'GET, POST, PUT, DELETE'); return res.status(405).json({ error: 'Method not allowed.' })

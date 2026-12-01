@@ -27,6 +27,7 @@ import { IndustryDashboard, IndustryRequirements, IndustrySection } from './page
 import { Vendors } from './pages/industry/Vendors'
 import { IndustryChats } from './pages/industry/IndustryChats'
 import { IndustryQuotations } from './pages/industry/IndustryQuotations'
+import { PurchaseHistory } from './pages/industry/PurchaseHistory'
 
 function RoleProtectedRoute({ accountType, children }: { accountType: 'workshop' | 'industry'; children: React.ReactNode }) {
   const { isAuthenticated, user, isSessionReady } = useAuth()
@@ -80,7 +81,8 @@ export default function App() {
                 <Route path="/industry/quotations" element={<RoleProtectedRoute accountType="industry"><IndustryQuotations /></RoleProtectedRoute>} />
                 <Route path="/industry/vendors" element={<RoleProtectedRoute accountType="industry"><Vendors /></RoleProtectedRoute>} />
                 <Route path="/industry/chats" element={<RoleProtectedRoute accountType="industry"><IndustryChats /></RoleProtectedRoute>} />
-                <Route path="/industry/purchase-orders" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Purchase Orders" description="Create and monitor industry purchase orders." /></RoleProtectedRoute>} />
+                <Route path="/industry/purchase-history" element={<RoleProtectedRoute accountType="industry"><PurchaseHistory /></RoleProtectedRoute>} />
+                <Route path="/industry/purchase-orders" element={<Navigate to="/industry/purchase-history" replace />} />
                 <Route path="/industry/production-tracking" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Production Tracking" description="Track acceptance, production, inspection and dispatch updates." /></RoleProtectedRoute>} />
                 <Route path="/industry/quality-check" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Quality Check Status" description="Review inspection reports, approvals and rework requests." /></RoleProtectedRoute>} />
                 <Route path="/industry/delivery-tracking" element={<RoleProtectedRoute accountType="industry"><IndustrySection title="Delivery Tracking" description="Monitor dispatch, transport, tracking and delivery confirmation." /></RoleProtectedRoute>} />

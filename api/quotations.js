@@ -249,7 +249,8 @@ export default async function handler(req, res) {
     if (!doc) return res.status(404).json({ error: 'Quotation not found.' })
 
     if (status === 'Accepted') {
-      await requirements.updateOne(
+      const acceptedAt = new Date().toISOString()
+      const updatedReqResult = await requirements.findOneAndUpdate(
         { id: existing.requirementId, companyId: user.companyId },
         {
           $set: {
@@ -257,10 +258,53 @@ export default async function handler(req, res) {
             assignedWorkshop: existing.workshopName,
             assignedWorkshopId: existing.workshopId,
             acceptedQuotationId: existing.id,
-            acceptedAt: new Date().toISOString(),
+            acceptedAt,
           },
         },
+        { returnDocument: 'after' }
       )
+      const linkedRequirement = updatedReqResult?.value ?? updatedReqResult ?? requirement
+
+      const purchaseOrders = industryDb.collection('purchaseOrders')
+      const existingPO = await purchaseOrders.findOne({ quotationId: existing.id })
+      if (!existingPO) {
+        const subtotal = Number(existing.subtotal) || (Number(existing.quantity) || 1) * (Number(existing.unitCost) || 0)
+        const tax = Number(existing.gstAmount) || 0
+        const totalAmount = Number(existing.grandTotal) || subtotal + tax
+        await purchaseOrders.insertOne({
+          id: `PO-${Date.now()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+          companyId: existing.industryCompanyId || user.companyId,
+          ownerId: user.id,
+          companyName: existing.industryCompanyName || user.name || 'Industry Account',
+          workshopId: existing.workshopId,
+          workshopName: existing.workshopName,
+          requirementId: existing.requirementId,
+          quotationId: existing.id,
+          orderDate: acceptedAt,
+          createdAt: acceptedAt,
+          items: [
+            {
+              name: existing.requirementTitle || existing.description || 'Custom Manufacturing Order',
+              description: existing.description || '',
+              quantity: Number(existing.quantity) || 1,
+              unitPrice: Number(existing.unitCost) || 0,
+              total: subtotal,
+            },
+          ],
+          subtotal,
+          tax,
+          gstRate: Number(existing.gstRate) || 0,
+          totalAmount,
+          paidAmount: 0,
+          balance: totalAmount,
+          paymentStatus: 'Pending',
+          orderStatus: 'Processing',
+          payments: [],
+          deliveryAddress: linkedRequirement?.deliveryLocation || '',
+          deliveryDate: linkedRequirement?.deliveryDate || '',
+          notes: existing.notes || '',
+        })
+      }
     }
 
     const users = workshopDb.collection('users')

@@ -33,7 +33,7 @@ const industryNavItems: NavItem[] = [
   { label: 'Dashboard', path: '/industry/dashboard', icon: <LayoutDashboard size={18} /> },
   { label: 'My Requirements', path: '/industry/requirements', icon: <ClipboardList size={18} /> },
   { label: 'Quotations', path: '/industry/quotations', icon: <FileText size={18} /> },
-  { label: 'Purchase Orders', path: '/industry/purchase-orders', icon: <Receipt size={18} /> },
+  { label: 'Purchase History', path: '/industry/purchase-history', icon: <Receipt size={18} /> },
 
 
   { label: 'Delivery Tracking', path: '/industry/delivery-tracking', icon: <MapPin size={18} /> },
