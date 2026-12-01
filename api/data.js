@@ -134,8 +134,9 @@ export default async function handler(req, res) {
         { $set: safeUpdates },
         { returnDocument: 'after' },
       )
-      if (!result.value) return res.status(404).json({ error: 'Document not found.' })
-      return res.status(200).json(withoutMongoId(result.value))
+      const updatedDocument = result?.value ?? result
+      if (!updatedDocument) return res.status(404).json({ error: 'Document not found.' })
+      return res.status(200).json(withoutMongoId(updatedDocument))
     }
 
     if (req.method === 'DELETE') {

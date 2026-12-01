@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Receipt, Plus, Download, CheckCircle, Search } from 'lucide-react'
+import { Plus, Download, Search, Pencil, Save } from 'lucide-react'
 import { useAppData } from '../context/AppDataContext'
 import type { Invoice } from '../lib/data'
 import { Modal } from '../components/ui/Modal'
@@ -17,6 +17,9 @@ export function Invoices() {
   const [search, setSearch] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [newInvoice, setNewInvoice] = useState({ customer: '', jobId: '', amount: 0, status: 'Draft' as Invoice['status'], dueDate: '' })
+  const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null)
+  const [editForm, setEditForm] = useState({ customer: '', jobId: '', amount: 0, status: 'Draft' as Invoice['status'], dueDate: '' })
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const filtered = invoices.filter(inv =>
     inv.id.toLowerCase().includes(search.toLowerCase()) ||
@@ -24,9 +27,50 @@ export function Invoices() {
     inv.jobId.toLowerCase().includes(search.toLowerCase())
   )
 
-  const handleMarkPaid = (id: string) => {
-    updateInvoice(id, { status: 'Paid' })
-    showToast(`Invoice ${id} marked as Paid!`, 'success')
+  const handleMarkPaid = async (id: string) => {
+    try {
+      await updateInvoice(id, { status: 'Paid' })
+      showToast(`Invoice ${id} marked as Paid!`, 'success')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Failed to update invoice.', 'error')
+    }
+  }
+
+  const openEditModal = (inv: Invoice) => {
+    const normalizedDue = inv.dueDate ? inv.dueDate.slice(0, 10) : ''
+    setEditingInvoice(inv)
+    setEditForm({
+      customer: inv.customer,
+      jobId: inv.jobId,
+      amount: inv.amount,
+      status: inv.status,
+      dueDate: normalizedDue,
+    })
+  }
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingInvoice) return
+    if (!editForm.customer.trim() || !editForm.jobId.trim() || editForm.amount <= 0 || !editForm.dueDate) {
+      showToast('Please complete customer, job, valid amount, and due date.', 'warning')
+      return
+    }
+    setSavingEdit(true)
+    try {
+      await updateInvoice(editingInvoice.id, {
+        customer: editForm.customer.trim(),
+        jobId: editForm.jobId.trim(),
+        amount: Number(editForm.amount),
+        status: editForm.status,
+        dueDate: editForm.dueDate,
+      })
+      showToast(`Invoice ${editingInvoice.id} updated successfully.`, 'success')
+      setEditingInvoice(null)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Unable to update invoice.', 'error')
+    } finally {
+      setSavingEdit(false)
+    }
   }
 
   const handleExport = () => {
@@ -91,7 +135,10 @@ export function Invoices() {
           <h1 className="page-title">Invoices & Billing</h1>
           <p className="page-subtitle">Track payments, issue billing invoices, and monitor outstanding receivables.</p>
         </div>
-        <div className="flex gap-2"><GlowButton size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create Invoice</GlowButton><GlowButton variant="outline" size="sm" icon={<Download size={14} />} onClick={handleExport}>Export CSV</GlowButton></div>
+        <div className="flex gap-2">
+          <GlowButton size="sm" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>Create Invoice</GlowButton>
+          <GlowButton variant="outline" size="sm" icon={<Download size={14} />} onClick={handleExport}>Export CSV</GlowButton>
+        </div>
       </div>
 
       <GlassCard className="p-4">
@@ -130,12 +177,15 @@ export function Invoices() {
                 <td><StatusBadge status={inv.status} dot /></td>
                 <td className="text-xs">{formatDate(inv.createdAt)}</td>
                 <td className="text-xs">{formatDate(inv.dueDate)}</td>
-                <td className="text-right">
+                <td className="text-right whitespace-nowrap">
+                  <GlowButton size="sm" variant="ghost" className="mr-1 text-xs text-[#323232]" icon={<Pencil size={13} />} onClick={() => openEditModal(inv)}>
+                    Edit
+                  </GlowButton>
                   <GlowButton size="sm" variant="ghost" className="mr-1 text-xs text-accent" icon={<Download size={13} />} onClick={() => handleDownloadInvoice(inv)}>
                     Download
                   </GlowButton>
                   {inv.status !== 'Paid' && (
-                    <GlowButton size="sm" variant="ghost" className="text-xs text-emerald-400" onClick={() => handleMarkPaid(inv.id)}>
+                    <GlowButton size="sm" variant="ghost" className="text-xs text-emerald-700" onClick={() => void handleMarkPaid(inv.id)}>
                       Mark Paid
                     </GlowButton>
                   )}
@@ -148,7 +198,121 @@ export function Invoices() {
       </GlassCard>
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Manual Invoice">
-        <div className="grid grid-cols-2 gap-3"><label className="col-span-2 text-xs text-glass-dim">Customer<select className="glass-select mt-1" value={newInvoice.customer} onChange={event => setNewInvoice({ ...newInvoice, customer: event.target.value })}><option value="">Select customer</option>{customers.map(customer => <option key={customer.id} value={customer.company}>{customer.company}</option>)}</select></label><label className="col-span-2 text-xs text-glass-dim">Job<select className="glass-select mt-1" value={newInvoice.jobId} onChange={event => { const job = jobs.find(item => item.id === event.target.value); setNewInvoice({ ...newInvoice, jobId: event.target.value, customer: newInvoice.customer || job?.customer || '', amount: newInvoice.amount || job?.revenue || 0 }) }}><option value="">Select job</option>{jobs.map(job => <option key={job.id} value={job.id}>{job.id} — {job.description}</option>)}</select></label><label className="text-xs text-glass-dim">Amount (₹)<input type="number" min="1" className="glass-input mt-1" value={newInvoice.amount || ''} onChange={event => setNewInvoice({ ...newInvoice, amount: Number(event.target.value) })} /></label><label className="text-xs text-glass-dim">Due Date<input type="date" className="glass-input mt-1" value={newInvoice.dueDate} onChange={event => setNewInvoice({ ...newInvoice, dueDate: event.target.value })} /></label><label className="col-span-2 text-xs text-glass-dim">Status<select className="glass-select mt-1" value={newInvoice.status} onChange={event => setNewInvoice({ ...newInvoice, status: event.target.value as Invoice['status'] })}><option value="Draft">Draft</option><option value="Sent">Sent</option><option value="Paid">Paid</option><option value="Overdue">Overdue</option></select></label><GlowButton className="col-span-2" icon={<Plus size={15} />} onClick={handleCreateInvoice}>Create Invoice</GlowButton></div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="col-span-2 text-xs text-glass-dim">Customer
+            <select className="glass-select mt-1" value={newInvoice.customer} onChange={event => setNewInvoice({ ...newInvoice, customer: event.target.value })}>
+              <option value="">Select customer</option>
+              {customers.map(customer => <option key={customer.id} value={customer.company}>{customer.company}</option>)}
+            </select>
+          </label>
+          <label className="col-span-2 text-xs text-glass-dim">Job
+            <select className="glass-select mt-1" value={newInvoice.jobId} onChange={event => { const job = jobs.find(item => item.id === event.target.value); setNewInvoice({ ...newInvoice, jobId: event.target.value, customer: newInvoice.customer || job?.customer || '', amount: newInvoice.amount || job?.revenue || 0 }) }}>
+              <option value="">Select job</option>
+              {jobs.map(job => <option key={job.id} value={job.id}>{job.id} — {job.description}</option>)}
+            </select>
+          </label>
+          <label className="text-xs text-glass-dim">Amount (₹)
+            <input type="number" min="1" className="glass-input mt-1" value={newInvoice.amount || ''} onChange={event => setNewInvoice({ ...newInvoice, amount: Number(event.target.value) })} />
+          </label>
+          <label className="text-xs text-glass-dim">Due Date
+            <input type="date" className="glass-input mt-1" value={newInvoice.dueDate} onChange={event => setNewInvoice({ ...newInvoice, dueDate: event.target.value })} />
+          </label>
+          <label className="col-span-2 text-xs text-glass-dim">Status
+            <select className="glass-select mt-1" value={newInvoice.status} onChange={event => setNewInvoice({ ...newInvoice, status: event.target.value as Invoice['status'] })}>
+              <option value="Draft">Draft</option>
+              <option value="Sent">Sent</option>
+              <option value="Paid">Paid</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </label>
+          <GlowButton className="col-span-2" icon={<Plus size={15} />} onClick={handleCreateInvoice}>Create Invoice</GlowButton>
+        </div>
+      </Modal>
+
+      <Modal open={!!editingInvoice} onClose={() => setEditingInvoice(null)} title={`Edit Invoice — ${editingInvoice?.id || ''}`}>
+        <form onSubmit={handleSaveEdit} className="grid grid-cols-2 gap-3">
+          <label className="col-span-2 text-xs text-glass-dim">
+            Customer
+            <select
+              className="glass-select mt-1"
+              value={editForm.customer}
+              onChange={event => setEditForm({ ...editForm, customer: event.target.value })}
+              required
+            >
+              <option value="">Select customer</option>
+              {editForm.customer && !customers.some(c => c.company === editForm.customer) && (
+                <option value={editForm.customer}>{editForm.customer}</option>
+              )}
+              {customers.map(customer => (
+                <option key={customer.id} value={customer.company}>{customer.company}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="col-span-2 text-xs text-glass-dim">
+            Job
+            <select
+              className="glass-select mt-1"
+              value={editForm.jobId}
+              onChange={event => setEditForm({ ...editForm, jobId: event.target.value })}
+              required
+            >
+              <option value="">Select job</option>
+              {editForm.jobId && !jobs.some(j => j.id === editForm.jobId) && (
+                <option value={editForm.jobId}>{editForm.jobId}</option>
+              )}
+              {jobs.map(job => (
+                <option key={job.id} value={job.id}>{job.id} — {job.description}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-xs text-glass-dim">
+            Amount (₹)
+            <input
+              type="number"
+              min="1"
+              className="glass-input mt-1"
+              value={editForm.amount || ''}
+              onChange={event => setEditForm({ ...editForm, amount: Number(event.target.value) })}
+              required
+            />
+          </label>
+
+          <label className="text-xs text-glass-dim">
+            Due Date
+            <input
+              type="date"
+              className="glass-input mt-1"
+              value={editForm.dueDate}
+              onChange={event => setEditForm({ ...editForm, dueDate: event.target.value })}
+              required
+            />
+          </label>
+
+          <label className="col-span-2 text-xs text-glass-dim">
+            Status
+            <select
+              className="glass-select mt-1"
+              value={editForm.status}
+              onChange={event => setEditForm({ ...editForm, status: event.target.value as Invoice['status'] })}
+            >
+              <option value="Draft">Draft</option>
+              <option value="Sent">Sent</option>
+              <option value="Paid">Paid</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </label>
+
+          <div className="col-span-2 flex justify-end gap-2 mt-2">
+            <GlowButton type="button" variant="outline" size="sm" onClick={() => setEditingInvoice(null)} disabled={savingEdit}>
+              Cancel
+            </GlowButton>
+            <GlowButton type="submit" size="sm" loading={savingEdit} icon={<Save size={14} />}>
+              Save Changes
+            </GlowButton>
+          </div>
+        </form>
       </Modal>
     </div>
   )
