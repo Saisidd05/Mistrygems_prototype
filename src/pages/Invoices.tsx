@@ -26,6 +26,7 @@ export function Invoices() {
     inv.customer.toLowerCase().includes(search.toLowerCase()) ||
     inv.jobId.toLowerCase().includes(search.toLowerCase())
   )
+  const hasUnpaidInvoices = filtered.some(inv => inv.status !== 'Paid')
 
   const handleMarkPaid = async (id: string) => {
     try {
@@ -154,7 +155,7 @@ export function Invoices() {
       </GlassCard>
 
       <GlassCard className="p-4 overflow-x-auto">
-        <table className="glass-table">
+        <table className="glass-table min-w-[940px]">
           <thead>
             <tr>
               <th>Invoice ID</th>
@@ -164,31 +165,37 @@ export function Invoices() {
               <th>Status</th>
               <th>Issue Date</th>
               <th>Due Date</th>
-              <th className="text-right">Actions</th>
+              <th className="!text-center w-[260px]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map(inv => (
               <tr key={inv.id}>
-                <td className="font-mono text-xs text-accent font-semibold">{inv.id}</td>
-                <td className="font-mono text-xs text-glass-dim">{inv.jobId}</td>
-                <td className="text-highlight font-medium">{inv.customer}</td>
-                <td className="font-semibold text-highlight">{formatCurrency(inv.amount)}</td>
-                <td><StatusBadge status={inv.status} dot /></td>
-                <td className="text-xs">{formatDate(inv.createdAt)}</td>
-                <td className="text-xs">{formatDate(inv.dueDate)}</td>
-                <td className="text-right whitespace-nowrap">
-                  <GlowButton size="sm" variant="ghost" className="mr-1 text-xs text-[#323232]" icon={<Pencil size={13} />} onClick={() => openEditModal(inv)}>
-                    Edit
-                  </GlowButton>
-                  <GlowButton size="sm" variant="ghost" className="mr-1 text-xs text-accent" icon={<Download size={13} />} onClick={() => handleDownloadInvoice(inv)}>
-                    Download
-                  </GlowButton>
-                  {inv.status !== 'Paid' && (
-                    <GlowButton size="sm" variant="ghost" className="text-xs text-emerald-700" onClick={() => void handleMarkPaid(inv.id)}>
-                      Mark Paid
+                <td className="font-mono text-xs text-accent font-semibold align-middle">{inv.id}</td>
+                <td className="font-mono text-xs text-glass-dim align-middle">{inv.jobId}</td>
+                <td className="text-highlight font-medium align-middle">{inv.customer}</td>
+                <td className="font-semibold text-highlight align-middle">{formatCurrency(inv.amount)}</td>
+                <td className="align-middle"><StatusBadge status={inv.status} dot /></td>
+                <td className="text-xs align-middle whitespace-nowrap">{formatDate(inv.createdAt)}</td>
+                <td className="text-xs align-middle whitespace-nowrap">{formatDate(inv.dueDate)}</td>
+                <td className="align-middle text-center w-[260px]">
+                  <div className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                    <GlowButton size="sm" variant="ghost" className="text-xs text-[#323232]" icon={<Pencil size={13} />} onClick={() => openEditModal(inv)}>
+                      Edit
                     </GlowButton>
-                  )}
+                    <GlowButton size="sm" variant="ghost" className="text-xs text-accent" icon={<Download size={13} />} onClick={() => handleDownloadInvoice(inv)}>
+                      Download
+                    </GlowButton>
+                    {hasUnpaidInvoices && (
+                      <div className="w-[82px] flex items-center justify-center">
+                        {inv.status !== 'Paid' && (
+                          <GlowButton size="sm" variant="ghost" className="text-xs text-emerald-700" onClick={() => void handleMarkPaid(inv.id)}>
+                            Mark Paid
+                          </GlowButton>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
