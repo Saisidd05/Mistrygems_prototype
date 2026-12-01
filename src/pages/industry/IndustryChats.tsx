@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { MessageCircle, Send, ArrowLeft, Building2, Clock, RefreshCw } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
-import { useChatNotifications } from '../../hooks/useChatNotifications'
+import { useSearchParams } from 'react-router-dom'
+import { useChatNotificationCenter } from '../../context/ChatNotificationContext'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,10 +64,9 @@ function initials(name: string) {
 
 export function IndustryChats() {
   const { showToast } = useToast()
+  const [searchParams] = useSearchParams()
   const [activeWorkshop, setActiveWorkshop] = useState<Workshop | null>(null)
-  const { notifyNewMessages, resetSeen } = useChatNotifications(
-    activeWorkshop?.name ?? null
-  )
+  const { setViewingConversation, threads: notificationThreads } = useChatNotificationCenter()
 
   // All workshops this industry user has previously chatted with
   const [workshops, setWorkshops] = useState<Workshop[]>([])
@@ -138,7 +138,12 @@ export function IndustryChats() {
     }
   }, [])
 
-  useEffect(() => { void loadWorkshops(true); const timer = window.setInterval(() => void loadWorkshops(false), 1500); return () => window.clearInterval(timer) }, [loadWorkshops])
+  useEffect(() => { void loadWorkshops(true); const timer = window.setInterval(() => void loadWorkshops(false), 3000); return () => window.clearInterval(timer) }, [loadWorkshops])
+
+  useEffect(() => {
+    const workshopId = searchParams.get('workshopId')
+    if (workshopId) setActiveWorkshop({ id: workshopId, name: searchParams.get('workshopName') || 'Workshop', phone: '', email: '' })
+  }, [searchParams])
 
   // ── Load messages for active workshop ────────────────────────────────────
   useEffect(() => {
@@ -157,7 +162,6 @@ export function IndustryChats() {
           const resData = await res.json()
           const msgs: ChatMessage[] = Array.isArray(resData) ? resData : (resData?.messages ?? [])
           setMessages(msgs)
-          notifyNewMessages(msgs)
           if (resData && typeof resData === 'object' && !Array.isArray(resData)) {
             setIsOnline(Boolean(resData.isOnline))
             setIsTyping(Boolean(resData.isTyping))
@@ -181,9 +185,14 @@ export function IndustryChats() {
     }
 
     void load()
-    const refreshTimer = window.setInterval(() => void load(), 250)
-    return () => { cancelled = true; window.clearInterval(refreshTimer); resetSeen() }
-  }, [activeWorkshop, notifyNewMessages, resetSeen])
+    const refreshTimer = window.setInterval(() => void load(), 2000)
+    return () => { cancelled = true; window.clearInterval(refreshTimer) }
+  }, [activeWorkshop])
+
+  useEffect(() => {
+    setViewingConversation(activeWorkshop?.id ?? null)
+    return () => setViewingConversation(null)
+  }, [activeWorkshop?.id, setViewingConversation])
 
   // ── Auto-scroll (smart: only if user is near bottom) ────────────────────
   useEffect(() => {
@@ -300,11 +309,12 @@ export function IndustryChats() {
               sortedWorkshops.map(ws => {
                 const preview = lastMessages[ws.id]
                 const isActive = activeWorkshop?.id === ws.id
+                const unread = notificationThreads.find(thread => thread.id === ws.id)?.unread || 0
                 return (
                   <button
                     key={ws.id}
                     onClick={() => { setActiveWorkshop(ws); setMessages([]) }}
-                    className={`w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors border-b border-glass/10 hover:bg-[#323232]/5 ${isActive ? 'bg-[#323232]/10 border-l-2 border-l-[#323232]' : ''}`}
+                    className={`w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors border-b border-glass/10 hover:bg-[#323232]/5 ${isActive ? 'bg-[#323232]/10 border-l-2 border-l-[#323232]' : unread > 0 ? 'bg-[#DDD0C8]/45' : ''}`}
                   >
                     <div className="w-9 h-9 rounded-xl bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] flex-shrink-0">
                       {initials(ws.name)}
@@ -316,9 +326,7 @@ export function IndustryChats() {
                           <span className="text-[10px] text-glass-dim flex-shrink-0">{formatTime(preview.at)}</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-glass-dim truncate mt-0.5">
-                        {preview ? preview.text : 'Tap to start chatting'}
-                      </p>
+                      <div className="mt-0.5 flex items-center gap-2"><p className="min-w-0 flex-1 truncate text-[11px] text-glass-dim">{preview ? preview.text : 'Tap to start chatting'}</p>{unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#323232] px-1 text-[9px] font-bold text-[#DDD0C8]">{unread > 9 ? '9+' : unread}</span>}</div>
                     </div>
                   </button>
                 )

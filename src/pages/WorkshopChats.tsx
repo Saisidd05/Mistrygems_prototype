@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { MessageCircle, Send, ArrowLeft, Users, Clock } from 'lucide-react'
 import { useToast } from '../components/ui/Toast'
 import { useSearchParams } from 'react-router-dom'
-import { useChatNotifications } from '../hooks/useChatNotifications'
+import { useChatNotificationCenter } from '../context/ChatNotificationContext'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -54,9 +54,7 @@ export function WorkshopChats() {
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const [activeThread, setActiveThread] = useState<Thread | null>(null)
-  const { notifyNewMessages, resetSeen } = useChatNotifications(
-    activeThread?.customerName ?? null
-  )
+  const { setViewingConversation } = useChatNotificationCenter()
   const [threads, setThreads] = useState<Thread[]>([])
   const [loadingThreads, setLoadingThreads] = useState(true)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -135,7 +133,6 @@ export function WorkshopChats() {
           const resData = await res.json()
           const msgs: ChatMessage[] = Array.isArray(resData) ? resData : (resData?.messages ?? [])
           setMessages(msgs)
-          notifyNewMessages(msgs)
           if (resData && typeof resData === 'object' && !Array.isArray(resData)) {
             setIsOnline(Boolean(resData.isOnline))
             setIsTyping(Boolean(resData.isTyping))
@@ -156,9 +153,14 @@ export function WorkshopChats() {
     }
 
     void load()
-    const refreshTimer = window.setInterval(() => void load(), 250)
-    return () => { cancelled = true; window.clearInterval(refreshTimer); resetSeen() }
-  }, [activeThread, notifyNewMessages, resetSeen])
+    const refreshTimer = window.setInterval(() => void load(), 2000)
+    return () => { cancelled = true; window.clearInterval(refreshTimer) }
+  }, [activeThread])
+
+  useEffect(() => {
+    setViewingConversation(activeThread?.customerId ?? null)
+    return () => setViewingConversation(null)
+  }, [activeThread?.customerId, setViewingConversation])
 
   // ── Auto-scroll (smart: only if user is near bottom) ────────────────────
   useEffect(() => {
@@ -264,7 +266,7 @@ export function WorkshopChats() {
                 <button
                   key={thread.customerId}
                   onClick={() => setActiveThread(thread)}
-                  className={`w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors border-b border-glass/10 hover:bg-[#323232]/5 ${activeThread?.customerId === thread.customerId ? 'bg-[#323232]/10 border-l-2 border-l-[#323232]' : ''}`}
+                  className={`w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors border-b border-glass/10 hover:bg-[#323232]/5 ${activeThread?.customerId === thread.customerId ? 'bg-[#323232]/10 border-l-2 border-l-[#323232]' : thread.unread > 0 ? 'bg-[#DDD0C8]/45' : ''}`}
                 >
                   <div className="w-9 h-9 rounded-full bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] flex-shrink-0">
                     {avatar(thread.customerName)}

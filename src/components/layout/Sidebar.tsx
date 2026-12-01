@@ -8,6 +8,7 @@ import {
 import { getAccountType, useAuth } from '../../context/AuthContext'
 import { useSidebar } from '../../context/SidebarContext'
 import { cn } from '../../lib/utils'
+import { useChatNotificationCenter } from '../../context/ChatNotificationContext'
 
 interface NavItem {
   label: string
@@ -49,6 +50,7 @@ export function Sidebar() {
   const [dockOpen, setDockOpen] = useState(false)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { user, logout } = useAuth()
+  const { unreadCount } = useChatNotificationCenter()
   const navigate = useNavigate()
 
   const isIndustry = getAccountType(user) === 'industry' || location.pathname.startsWith('/industry')
@@ -182,6 +184,11 @@ export function Sidebar() {
               >
                 <span className="flex-shrink-0">{item.icon}</span>
                 {!collapsed && <span className="truncate text-sm">{item.label}</span>}
+                {item.path.endsWith('/chats') && unreadCount > 0 && (
+                  <span className="ml-auto flex min-w-5 items-center justify-center gap-1 rounded-full bg-[#323232] px-1.5 text-[10px] font-bold leading-5 text-[#DDD0C8]" aria-label={`${unreadCount} unread messages`}>
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#DDD0C8]" />{unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </NavLink>
             )
           })}

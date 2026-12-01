@@ -15,7 +15,7 @@ import { GlassCard } from '../../components/ui/GlassCard'
 import { GlowButton } from '../../components/ui/GlowButton'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/Toast'
-import { useChatNotifications } from '../../hooks/useChatNotifications'
+import { useChatNotificationCenter } from '../../context/ChatNotificationContext'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -132,7 +132,7 @@ function ChatModal({
   const bottomRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const isNearBottomRef = useRef(true)
-  const { notifyNewMessages } = useChatNotifications(workshop.name)
+  const { setViewingConversation } = useChatNotificationCenter()
 
   function checkNearBottom() {
     const el = scrollContainerRef.current
@@ -154,7 +154,6 @@ function ChatModal({
           if (!cancelled) {
             const msgs = Array.isArray(data) ? data : []
             setMessages(msgs)
-            notifyNewMessages(msgs)
           }
         }
       } catch {
@@ -166,6 +165,11 @@ function ChatModal({
     void load()
     return () => { cancelled = true }
   }, [workshop.id])
+
+  useEffect(() => {
+    setViewingConversation(workshop.id)
+    return () => setViewingConversation(null)
+  }, [workshop.id, setViewingConversation])
 
   // Auto-scroll (smart: only if user is near bottom)
   useEffect(() => {

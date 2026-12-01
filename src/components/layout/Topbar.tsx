@@ -5,6 +5,7 @@ import { getAccountType, useAuth } from '../../context/AuthContext'
 import { useSidebar } from '../../context/SidebarContext'
 import { useAppData } from '../../context/AppDataContext'
 import { NotificationPanel } from './NotificationPanel'
+import { useChatNotificationCenter } from '../../context/ChatNotificationContext'
 
 const pageNames: Record<string, string> = {
   // Workshop routes
@@ -42,11 +43,12 @@ export function Topbar() {
   const { user, logout } = useAuth()
   const { toggle } = useSidebar()
   const { notifications } = useAppData()
+  const { unreadCount: chatUnread } = useChatNotificationCenter()
   const [showProfile, setShowProfile] = useState(false)
   const [showNotifPanel, setShowNotifPanel] = useState(false)
 
   const isIndustry = getAccountType(user) === 'industry' || location.pathname.startsWith('/industry')
-  const unread = notifications.filter(n => !n.read).length
+  const unread = notifications.filter(n => !n.read).length + chatUnread
   const pageName = pageNames[location.pathname] || (isIndustry ? 'Industry Portal' : 'Mistry Gems')
 
   const handleLogout = () => {
