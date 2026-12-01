@@ -155,7 +155,11 @@ export function Invoices() {
       </GlassCard>
 
       <GlassCard className="p-4 overflow-x-auto">
-        <table className="glass-table min-w-[940px]">
+        <table className="glass-table min-w-[1080px]">
+          <colgroup>
+            <col span={7} />
+            <col className="w-[400px]" />
+          </colgroup>
           <thead>
             <tr>
               <th>Invoice ID</th>
@@ -165,7 +169,7 @@ export function Invoices() {
               <th>Status</th>
               <th>Issue Date</th>
               <th>Due Date</th>
-              <th className="!text-center w-[260px]">Actions</th>
+              <th className="w-[400px] !text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -178,24 +182,22 @@ export function Invoices() {
                 <td className="align-middle"><StatusBadge status={inv.status} dot /></td>
                 <td className="text-xs align-middle whitespace-nowrap">{formatDate(inv.createdAt)}</td>
                 <td className="text-xs align-middle whitespace-nowrap">{formatDate(inv.dueDate)}</td>
-                <td className="align-middle text-center w-[260px]">
-                  <div className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <td className="relative h-[68px] w-[400px] align-middle text-center">
+                  <div className="flex w-full items-center justify-center gap-2 whitespace-nowrap">
                     <GlowButton size="sm" variant="ghost" className="text-xs text-[#323232]" icon={<Pencil size={13} />} onClick={() => openEditModal(inv)}>
                       Edit
                     </GlowButton>
                     <GlowButton size="sm" variant="ghost" className="text-xs text-accent" icon={<Download size={13} />} onClick={() => handleDownloadInvoice(inv)}>
                       Download
                     </GlowButton>
-                    {hasUnpaidInvoices && (
-                      <div className="w-[82px] flex items-center justify-center">
-                        {inv.status !== 'Paid' && (
-                          <GlowButton size="sm" variant="ghost" className="text-xs text-emerald-700" onClick={() => void handleMarkPaid(inv.id)}>
-                            Mark Paid
-                          </GlowButton>
-                        )}
-                      </div>
-                    )}
                   </div>
+                  {hasUnpaidInvoices && inv.status !== 'Paid' && (
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                      <GlowButton size="sm" variant="ghost" className="text-xs text-emerald-700" onClick={() => void handleMarkPaid(inv.id)}>
+                        Mark Paid
+                      </GlowButton>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
