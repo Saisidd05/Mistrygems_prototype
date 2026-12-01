@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
  * Google Sign-In button using Google Identity Services.
  * Renders the official Google button that opens the real Google account chooser.
  */
-export default function GoogleLoginButton({ accountType }: { accountType: 'workshop' | 'industry' }) {
+export default function GoogleLoginButton({ registrationAccountType }: { registrationAccountType?: 'workshop' | 'industry' }) {
   const navigate = useNavigate()
   const { loginWithGoogle } = useAuth()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -28,7 +28,7 @@ export default function GoogleLoginButton({ accountType }: { accountType: 'works
       window.google.accounts.id.initialize({
         client_id: clientId,
         callback: async (response: { credential: string }) => {
-          const result = await loginWithGoogle(response.credential, accountType)
+          const result = await loginWithGoogle(response.credential, registrationAccountType)
           if (!result.success) {
             console.error('Google sign-in failed:', result.error)
           } else if (result.isNewUser && result.googleDetails) {
@@ -78,7 +78,7 @@ export default function GoogleLoginButton({ accountType }: { accountType: 'works
     return () => {
       initializedRef.current = false
     }
-  }, [clientId, isConfigured, accountType, loginWithGoogle, navigate])
+  }, [clientId, isConfigured, loginWithGoogle, navigate, registrationAccountType])
 
   if (!isConfigured) {
     return (

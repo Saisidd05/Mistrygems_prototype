@@ -69,7 +69,8 @@ export default async function handler(req, res) {
       const decoded = jwt.verify(token, JWT_SECRET)
       userId = decoded.id
       companyId = decoded.companyId || decoded.id
-      accountType = decoded.accountType === 'industry' || String(decoded.role || '').toLowerCase().includes('industry') ? 'industry' : 'workshop'
+      accountType = decoded.accountType === 'industry' || decoded.accountType === 'workshop' ? decoded.accountType : null
+      if (!accountType) return res.status(401).json({ error: 'Authentication token has no valid account role.' })
     } catch {
       return res.status(401).json({ error: 'Invalid or expired authentication token.' })
     }

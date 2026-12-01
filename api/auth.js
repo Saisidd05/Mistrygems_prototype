@@ -28,13 +28,27 @@ async function passwordMatches(password, storedPassword) {
   return verifyScryptPassword(password, storedPassword)
 }
 
+// `accountType` is the canonical registration-time role.  Older records used
+// the display role instead, so recognise only known legacy values.  Never
+// infer a role from an email address or silently default an incomplete record.
 function accountTypeForUser(user) {
-  return user.accountType === 'industry' || String(user.role || '').toLowerCase().includes('industry') ? 'industry' : 'workshop'
+  if (user?.accountType === 'industry' || user?.accountType === 'workshop') return user.accountType
+  const legacyRole = String(user?.role || '').trim().toLowerCase()
+  if (legacyRole === 'industry') return 'industry'
+  if (['owner', 'manager', 'workshop owner', 'workshop supervisor'].includes(legacyRole)) return 'workshop'
+  return null
+}
+
+function requireAccountType(user) {
+  const accountType = accountTypeForUser(user)
+  if (!accountType) throw new Error('ACCOUNT_ROLE_MISSING')
+  return accountType
 }
 
 function generateToken(user) {
+  const accountType = requireAccountType(user)
   return jwt.sign(
-    { id: user.id, companyId: user.companyId || user.id, email: user.email, name: user.name, role: user.role, accountType: accountTypeForUser(user) },
+    { id: user.id, companyId: user.companyId || user.id, email: user.email, name: user.name, role: user.role, accountType },
     JWT_SECRET,
     { expiresIn: '7d' }
   )
@@ -65,7 +79,7 @@ function isValidGst(value) {
 
 function publicUser(user) {
   const { _id, passwordHash, ...safeUser } = user
-  const type = accountTypeForUser(user)
+  const type = requireAccountType(user)
   const extra = user.extra && typeof user.extra === 'object' ? user.extra : {}
   safeUser.accountType = type
   safeUser.mobile = user.mobile || extra.mobile || user.phone || user.phoneNumber || ''
@@ -171,6 +185,9 @@ export default async function handler(req, res) {
       if (!userId) return res.status(401).json({ error: 'A valid authentication token is required.' })
       const user = await users.findOne({ id: userId })
       if (!user) return res.status(401).json({ error: 'User session is no longer valid.' })
+      if (!accountTypeForUser(user)) {
+        return res.status(403).json({ error: 'This account has no valid registered role. Please contact support.' })
+      }
       return res.status(200).json({ user: publicUser(user) })
     }
 
@@ -181,6 +198,7 @@ export default async function handler(req, res) {
       if (!existingUser) return res.status(404).json({ error: 'User profile not found.' })
 
       const userType = accountTypeForUser(existingUser)
+      if (!userType) return res.status(403).json({ error: 'This account has no valid registered role. Please contact support.' })
       if (accountType && accountType !== userType) {
         return res.status(403).json({ error: `You can only modify your own ${userType} account settings.` })
       }
@@ -416,11 +434,9 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'Invalid username/email or password.' })
       }
 
-      // Existing accounts without an accountType remain workshop accounts.
+      // The database role, assigned at registration, is authoritative.
       const userAccountType = accountTypeForUser(user)
-      if (userAccountType !== normalizedAccountType) {
-        return res.status(403).json({ error: `This account is registered for ${userAccountType === 'industry' ? 'Industry' : 'Workshop'} Login.` })
-      }
+      if (!userAccountType) return res.status(403).json({ error: 'This account has no valid registered role. Please contact support.' })
 
       // Migration: transparently upgrade legacy scrypt hashes to bcrypt on login
       if (!user.passwordHash.startsWith('$2')) {
@@ -456,9 +472,7 @@ export default async function handler(req, res) {
 
       if (user) {
         const userAccountType = accountTypeForUser(user)
-        if (userAccountType !== normalizedAccountType) {
-          return res.status(403).json({ error: `This account is registered for ${userAccountType === 'industry' ? 'Industry' : 'Workshop'} Login.` })
-        }
+        if (!userAccountType) return res.status(403).json({ error: 'This account has no valid registered role. Please contact support.' })
         // If they already signed up via email/password but now log in with Google,
         // link their Google Account details to the existing user.
         if (!user.googleId) {
@@ -537,6 +551,9 @@ export default async function handler(req, res) {
 
     return res.status(400).json({ error: 'Unsupported authentication action.' })
   } catch (error) {
+    if (error?.message === 'ACCOUNT_ROLE_MISSING') {
+      return res.status(403).json({ error: 'This account has no valid registered role. Please contact support.' })
+    }
     if (error?.code === 11000 && (action === 'signup' || action === 'complete-profile')) {
       return res.status(409).json({ error: 'An account already exists with that email or username.' })
     }

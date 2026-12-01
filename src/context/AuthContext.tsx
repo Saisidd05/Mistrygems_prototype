@@ -37,8 +37,13 @@ export interface User {
 
 export type AccountType = 'workshop' | 'industry'
 
-export const getAccountType = (user: Pick<User, 'accountType' | 'role'> | null | undefined): AccountType =>
-  user?.accountType === 'industry' || user?.role?.toLowerCase().includes('industry') ? 'industry' : 'workshop'
+export const getAccountType = (user: Pick<User, 'accountType' | 'role'> | null | undefined): AccountType | null => {
+  if (user?.accountType === 'industry' || user?.accountType === 'workshop') return user.accountType
+  const legacyRole = user?.role?.trim().toLowerCase()
+  if (legacyRole === 'industry') return 'industry'
+  if (['owner', 'manager', 'workshop owner', 'workshop supervisor'].includes(legacyRole || '')) return 'workshop'
+  return null
+}
 
 export const getDashboardPath = (user: Pick<User, 'accountType' | 'role'> | null | undefined) =>
   getAccountType(user) === 'industry' ? '/industry/dashboard' : '/workshop/dashboard'
@@ -100,7 +105,7 @@ interface AuthApiResponse {
 
 interface AuthContextType {
   user: User | null
-  login: (usernameOrEmail: string, password: string, accountType?: AccountType) => Promise<{ success: boolean; redirectTo?: string; error?: string }>
+  login: (usernameOrEmail: string, password: string) => Promise<{ success: boolean; redirectTo?: string; error?: string }>
   signup: (userData: SignupData) => Promise<{ success: boolean; redirectTo?: string; error?: string }>
   loginWithGoogle: (credential: string, accountType?: AccountType) => Promise<{ success: boolean; redirectTo?: string; isNewUser?: boolean; googleDetails?: GoogleDetails; error?: string }>
   completeGoogleProfile: (profileData: GoogleProfileData) => Promise<{ success: boolean; redirectTo?: string; error?: string }>
@@ -169,12 +174,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false }
   }, [])
 
-  const login = useCallback(async (usernameOrEmail: string, password: string, accountType: 'workshop' | 'industry' = 'workshop') => {
+  const login = useCallback(async (usernameOrEmail: string, password: string) => {
     try {
       const response = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'login', username: usernameOrEmail, password, accountType }),
+        body: JSON.stringify({ action: 'login', username: usernameOrEmail, password }),
       })
       const result = await response.json() as AuthApiResponse
       if (!response.ok) {

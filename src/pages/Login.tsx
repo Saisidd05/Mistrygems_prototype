@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
-import { Lock, User, ArrowRight, Mail, Building2, Wrench } from 'lucide-react'
+import { Lock, User, ArrowRight, Mail } from 'lucide-react'
 import { useAuth, getDashboardPath } from '../context/AuthContext'
 import { GlowButton } from '../components/ui/GlowButton'
 import { AnimatedBackground } from '../components/ui/AnimatedBackground'
@@ -11,7 +11,9 @@ import { Modal } from '../components/ui/Modal'
 
 export function Login() {
   const [searchParams] = useSearchParams()
-  const [accountType, setAccountType] = useState<'workshop' | 'industry'>(searchParams.get('type') === 'industry' ? 'industry' : 'workshop')
+  // Kept only for a first-time Google registration started from a typed
+  // registration flow. Manual and existing Google sign-in never trust it.
+  const googleRegistrationType = searchParams.get('type') === 'industry' ? 'industry' : 'workshop'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -39,7 +41,7 @@ export function Login() {
     setLoading(true)
 
     try {
-      const result = await login(username, password, accountType)
+      const result = await login(username, password)
       if (result.success) {
         navigate(result.redirectTo || '/login')
       } else {
@@ -72,7 +74,7 @@ export function Login() {
         <div className="flex flex-col items-center text-center mb-8">
           <img src="/logo-icon.png" alt="Mistry Gems" className="h-16 w-16 object-contain mb-3" />
           <h1 className="text-2xl font-bold font-sora gradient-text-bright">Mistry Gems</h1>
-          <p className="text-xs text-glass-dim mt-1">Choose how you want to sign in</p>
+          <p className="text-xs text-glass-dim mt-1">Sign in to your account</p>
         </div>
 
         {error && (
@@ -80,29 +82,6 @@ export function Login() {
             {error}
           </div>
         )}
-
-        <div className="grid grid-cols-2 gap-3 mb-6" role="tablist" aria-label="Login type">
-          <button
-            type="button"
-            onClick={() => { setAccountType('workshop'); setError('') }}
-            className={`rounded-xl border p-3 text-left transition-all ${accountType === 'workshop' ? 'border-accent bg-accent/10 shadow-glow' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
-            aria-selected={accountType === 'workshop'}
-          >
-            <Wrench size={18} className="mb-2 text-accent" />
-            <span className="block text-xs font-semibold text-white">Workshop Login</span>
-            <span className="block mt-0.5 text-[10px] text-glass-dim">Manage your workshop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setAccountType('industry'); setError('') }}
-            className={`rounded-xl border p-3 text-left transition-all ${accountType === 'industry' ? 'border-accent bg-accent/10 shadow-glow' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
-            aria-selected={accountType === 'industry'}
-          >
-            <Building2 size={18} className="mb-2 text-accent" />
-            <span className="block text-xs font-semibold text-white">Industry Login</span>
-            <span className="block mt-0.5 text-[10px] text-glass-dim">Access your industry account</span>
-          </button>
-        </div>
 
         {/* Manual Login Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -167,7 +146,7 @@ export function Login() {
           </div>
 
           <GlowButton type="submit" size="lg" className="w-full mt-2" loading={loading} icon={<ArrowRight size={16} />}>
-            Sign in to {accountType === 'workshop' ? 'Workshop' : 'Industry'}
+            Sign In
           </GlowButton>
         </form>
 
@@ -180,15 +159,15 @@ export function Login() {
         </div>
 
         {/* Google Authentication Section */}
-        <GoogleLoginButton accountType={accountType} />
+        <GoogleLoginButton registrationAccountType={googleRegistrationType} />
 
         {/* Signup redirection link */}
         <div className="mt-8 text-center border-t border-glass/10 pt-5">
           <p className="text-xs text-glass-dim">
             New to Mistry Gems?{' '}
-            <Link to={`/signup?type=${accountType}`} className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors ml-1">
-              Create {accountType === 'workshop' ? 'Workshop' : 'Industry'} Account
-            </Link>
+            <Link to="/signup?type=workshop" className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors ml-1">Create Workshop Account</Link>
+            <span className="mx-1 text-glass-dim">or</span>
+            <Link to="/signup?type=industry" className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors">Create Industry Account</Link>
           </p>
         </div>
       </div>

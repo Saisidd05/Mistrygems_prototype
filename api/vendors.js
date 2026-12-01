@@ -8,7 +8,8 @@ function industryUserFromRequest(req) {
   if (!header?.startsWith('Bearer ')) return null
   try {
     const payload = jwt.verify(header.slice(7), JWT_SECRET)
-    const accountType = payload.accountType === 'industry' || String(payload.role || '').toLowerCase().includes('industry') ? 'industry' : 'workshop'
+    const accountType = payload.accountType === 'industry' || payload.accountType === 'workshop' ? payload.accountType : null
+    if (!accountType) return null
     return accountType === 'industry' && typeof payload.id === 'string' ? payload : null
   } catch {
     return null

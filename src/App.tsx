@@ -37,6 +37,7 @@ function RoleProtectedRoute({ accountType, children }: { accountType: 'workshop'
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />
   }
+  if (!getAccountType(user)) return <Navigate to="/login" replace />
   if (getAccountType(user) !== accountType) return <Navigate to={getDashboardPath(user)} replace />
   return accountType === 'workshop' ? <Layout>{children}</Layout> : <IndustryLayout>{children}</IndustryLayout>
 }
