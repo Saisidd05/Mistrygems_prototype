@@ -138,11 +138,13 @@ export default function Signup() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-y-auto py-10">
       <AnimatedBackground />
-      <div className="w-full max-w-lg glass-card p-8 relative z-10 shadow-glass-lg border-glass-bright">
+      <div className="login-page-box w-full max-w-lg rounded-2xl p-8 relative z-10 shadow-2xl bg-[#3A2314]/90 backdrop-blur-xl border border-[#C59B27]/45 text-[#F5D77F]">
 
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-6">
-          <img src="/logo-icon.png" alt="Mistry Gems" className="h-16 w-16 object-contain mb-2" />
+          <div className="h-16 w-16 rounded-2xl bg-[#06202B]/80 backdrop-blur-md border border-[#7AE2CF]/30 p-2.5 flex items-center justify-center mb-2 shadow-sm">
+            <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
+          </div>
           <h1 className="text-2xl font-bold font-sora gradient-text-bright">Create {accountLabel} Account</h1>
           <p className="text-xs text-glass-dim mt-1">Set up your smart {accountType} management platform</p>
         </div>
