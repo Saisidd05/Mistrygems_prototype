@@ -57,19 +57,19 @@ export function Topbar() {
   }
 
   return (
-    <header className="glass-nav sticky top-0 z-20 flex items-center justify-between px-5 py-3 gap-4">
+    <header className="sticky top-0 z-20 flex items-center justify-between px-5 py-3 gap-4 bg-[#3A2314]/95 backdrop-blur-xl border-b border-[#C59B27]/35 text-[#F5D77F]">
       {/* Left: Menu + Page Name */}
       <div className="flex items-center gap-4">
         <button
           onClick={toggle}
-          className="p-2 rounded-xl text-glass-dim hover:text-highlight hover:bg-white/5 transition-all lg:hidden"
+          className="p-2 rounded-xl text-[#E6C27A] hover:text-[#F5D77F] hover:bg-white/10 transition-all lg:hidden"
           aria-label="Toggle sidebar"
         >
           <Menu size={20} />
         </button>
         <div>
-          <h1 className="text-sm font-bold font-sora text-highlight">{pageName}</h1>
-          <p className="text-[10px] text-glass-dim hidden sm:block">{isIndustry ? 'Industry Procurement Workspace' : 'Mistry Gems Platform'}</p>
+          <h1 className="text-sm font-bold font-sora text-[#F5D77F]">{pageName}</h1>
+          <p className="text-[10px] text-[#E6C27A] hidden sm:block">{isIndustry ? 'Industry Procurement Workspace' : 'Mistry Gems Platform'}</p>
         </div>
       </div>
 
@@ -79,11 +79,11 @@ export function Topbar() {
         <div className="relative">
           <button
             onClick={() => { setShowNotifPanel(s => !s); setShowProfile(false) }}
-            className="relative p-2 rounded-xl text-glass-dim hover:text-highlight hover:bg-white/5 transition-all"
+            className="relative p-2 rounded-xl text-[#E6C27A] hover:text-[#F5D77F] hover:bg-white/10 transition-all"
             aria-label="Notifications"
           >
             <Bell size={18} />
-            {unread > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-[#323232] px-1 text-center text-[9px] font-bold leading-4 text-[#DDD0C8]">{unread > 99 ? '99+' : unread}</span>}
+            {unread > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-[#C59B27] px-1 text-center text-[9px] font-bold leading-4 text-[#12100E]">{unread > 99 ? '99+' : unread}</span>}
           </button>
           {showNotifPanel && (
             <NotificationPanel onClose={() => setShowNotifPanel(false)} />
@@ -97,15 +97,18 @@ export function Topbar() {
             className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl hover:bg-white/5 transition-all"
             id="topbar-profile-btn"
           >
-            <div className="w-7 h-7 rounded-lg bg-[#323232] flex items-center justify-center text-xs font-bold text-[#DDD0C8] overflow-hidden">
+            <div
+              className="w-7 h-7 rounded-lg bg-[#12100E] border border-[#C59B27]/50 flex items-center justify-center text-xs font-bold text-[#F5D77F] overflow-hidden"
+              style={{ animation: 'goldenRingMove 2.2s linear infinite' }}
+            >
               {user?.avatar && (user.avatar.startsWith('http') || user.avatar.startsWith('/')) ? (
                 <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
               ) : (
                 user?.avatar || 'U'
               )}
             </div>
-            <span className="text-xs font-medium text-glass hidden sm:block">{user?.name?.split(' ')[0]}</span>
-            <ChevronDown size={12} className="text-glass-dim hidden sm:block" />
+            <span className="text-xs font-medium text-[#F5D77F] hidden sm:block">{user?.name?.split(' ')[0]}</span>
+            <ChevronDown size={12} className="text-[#E6C27A] hidden sm:block" />
           </button>
 
           {showProfile && (
