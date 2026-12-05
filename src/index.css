@@ -150,19 +150,18 @@
   }
 
   .login-page-box {
-    animation: goldenRingMove 2.4s linear infinite;
+    border: 1.5px solid #D4AF37 !important;
   }
 
   .login-page-box button {
-    animation: goldenRingMove 2.2s linear infinite;
+    border: 1px solid #D4AF37;
   }
 
   .login-page-box input,
   .login-page-box select {
     background-color: rgba(18, 16, 14, 0.55) !important;
     color: #F5D77F !important;
-    border: 1px solid rgba(212, 175, 55, 0.5) !important;
-    animation: goldenRingMove 2.2s linear infinite;
+    border: 1px solid #D4AF37 !important;
   }
 
   .login-page-box button:hover:not(:disabled) {
