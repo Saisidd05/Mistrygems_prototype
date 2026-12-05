@@ -11,9 +11,9 @@ import { Modal } from '../components/ui/Modal'
 
 export function Login() {
   const [searchParams] = useSearchParams()
-  // Kept only for a first-time Google registration started from a typed
-  // registration flow. Manual and existing Google sign-in never trust it.
-  const googleRegistrationType = searchParams.get('type') === 'industry' ? 'industry' : 'workshop'
+  const [loginType, setLoginType] = useState<'workshop' | 'industry'>(
+    searchParams.get('type') === 'industry' ? 'industry' : 'workshop'
+  )
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -68,13 +68,43 @@ export function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       <AnimatedBackground />
-      <div className="w-full max-w-md glass-card p-8 relative z-10 shadow-glass-lg border-glass-bright">
+      <div className="login-page-box w-full max-w-md rounded-2xl p-8 relative z-10 shadow-2xl bg-[#3A2314]/90 backdrop-blur-xl border border-[#C59B27]/45 text-[#F5D77F]">
 
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-8">
-          <img src="/logo-icon.png" alt="Mistry Gems" className="h-16 w-16 object-contain mb-3" />
+          <div className="h-16 w-16 rounded-2xl bg-[#06202B]/80 backdrop-blur-md border border-[#7AE2CF]/30 p-2.5 flex items-center justify-center mb-3 shadow-sm">
+            <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
+          </div>
           <h1 className="text-2xl font-bold font-sora gradient-text-bright">Mistry Gems</h1>
-          <p className="text-xs text-glass-dim mt-1">Sign in to your account</p>
+          <p className="text-xs text-glass-dim mt-1">
+            Sign in to your {loginType === 'industry' ? 'Industry' : 'Workshop'} account
+          </p>
+        </div>
+
+        {/* Two Sign-In Type Selector */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/5 border border-glass/10 mb-6">
+          <button
+            type="button"
+            onClick={() => { setLoginType('workshop'); setError('') }}
+            className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+              loginType === 'workshop'
+                ? 'bg-[#323232] text-[#DDD0C8] shadow-sm'
+                : 'text-glass-dim hover:text-[#1F1F1F]'
+            }`}
+          >
+            Workshop Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => { setLoginType('industry'); setError('') }}
+            className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+              loginType === 'industry'
+                ? 'bg-[#323232] text-[#DDD0C8] shadow-sm'
+                : 'text-glass-dim hover:text-[#1F1F1F]'
+            }`}
+          >
+            Industry Sign In
+          </button>
         </div>
 
         {error && (
@@ -146,7 +176,7 @@ export function Login() {
           </div>
 
           <GlowButton type="submit" size="lg" className="w-full mt-2" loading={loading} icon={<ArrowRight size={16} />}>
-            Sign In
+            Sign In as {loginType === 'industry' ? 'Industry' : 'Workshop'}
           </GlowButton>
         </form>
 
@@ -159,7 +189,7 @@ export function Login() {
         </div>
 
         {/* Google Authentication Section */}
-        <GoogleLoginButton registrationAccountType={googleRegistrationType} />
+        <GoogleLoginButton registrationAccountType={loginType} />
 
         {/* Signup redirection link */}
         <div className="mt-8 text-center border-t border-glass/10 pt-5">

@@ -18,6 +18,13 @@ export default function Signup() {
     email: '',
     workshopName: '',
     workshopAddress: '',
+    mobile: '',
+    city: '',
+    state: '',
+    pinCode: '',
+    workshopType: 'CNC Machining',
+    specialization: '',
+    yearEstablished: '',
     password: '',
     confirmPassword: '',
   })
@@ -26,7 +33,7 @@ export default function Signup() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
     if (fieldErrors[name]) {
@@ -57,6 +64,17 @@ export default function Signup() {
     if (!formData.workshopName.trim()) errors.workshopName = `${accountLabel} Name is required.`
     if (!formData.workshopAddress.trim()) errors.workshopAddress = `${accountLabel} Address is required.`
 
+    if (accountType === 'workshop') {
+      if (!/^[6-9]\d{9}$/.test(formData.mobile.trim())) errors.mobile = 'Enter a valid 10-digit Indian mobile number.'
+      if (!formData.city.trim()) errors.city = 'City is required.'
+      if (!formData.state.trim()) errors.state = 'State is required.'
+      if (!/^\d{6}$/.test(formData.pinCode.trim())) errors.pinCode = 'PIN code must be 6 digits.'
+      if (!formData.workshopType.trim()) errors.workshopType = 'Workshop type is required.'
+      if (!formData.specialization.trim()) errors.specialization = 'Specialization is required.'
+      const yr = Number(formData.yearEstablished)
+      if (!Number.isInteger(yr) || yr < 1800 || yr > new Date().getFullYear()) errors.yearEstablished = 'Enter a valid year.'
+    }
+
     if (!formData.password) {
       errors.password = 'Password is required.'
     } else if (formData.password.length < 8) {
@@ -85,6 +103,15 @@ export default function Signup() {
         email: formData.email.trim().toLowerCase(),
         workshopName: formData.workshopName.trim(),
         workshopAddress: formData.workshopAddress.trim(),
+        ...(accountType === 'workshop' ? {
+          mobile: formData.mobile.trim(),
+          city: formData.city.trim(),
+          state: formData.state.trim(),
+          pinCode: formData.pinCode.trim(),
+          workshopType: formData.workshopType.trim(),
+          specialization: formData.specialization.trim(),
+          yearEstablished: formData.yearEstablished.trim(),
+        } : {}),
         password: formData.password,
         accountType
       })
@@ -266,6 +293,121 @@ export default function Signup() {
               )}
             </div>
           </div>
+
+          {accountType === 'workshop' && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <input
+                    type="tel"
+                    name="mobile"
+                    placeholder="Mobile (10-digit)"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.mobile}
+                    onChange={handleChange}
+                    required
+                  />
+                  {fieldErrors.mobile && (
+                    <span className="text-[10px] text-red-400 mt-1 block pl-2">{fieldErrors.mobile}</span>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    name="pinCode"
+                    placeholder="PIN Code (6 digits)"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.pinCode}
+                    onChange={handleChange}
+                    required
+                  />
+                  {fieldErrors.pinCode && (
+                    <span className="text-[10px] text-red-400 mt-1 block pl-2">{fieldErrors.pinCode}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <input
+                    type="text"
+                    name="city"
+                    placeholder="City"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.city}
+                    onChange={handleChange}
+                    required
+                  />
+                  {fieldErrors.city && (
+                    <span className="text-[10px] text-red-400 mt-1 block pl-2">{fieldErrors.city}</span>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    name="state"
+                    placeholder="State"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.state}
+                    onChange={handleChange}
+                    required
+                  />
+                  {fieldErrors.state && (
+                    <span className="text-[10px] text-red-400 mt-1 block pl-2">{fieldErrors.state}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <select
+                    name="workshopType"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.workshopType}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="CNC Machining">CNC Machining</option>
+                    <option value="Fabrication">Fabrication</option>
+                    <option value="Assembly">Assembly</option>
+                    <option value="Tooling">Tooling</option>
+                    <option value="Finishing">Finishing</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    name="specialization"
+                    placeholder="Specialization"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.specialization}
+                    onChange={handleChange}
+                    required
+                  />
+                  {fieldErrors.specialization && (
+                    <span className="text-[10px] text-red-400 mt-1 block pl-2">{fieldErrors.specialization}</span>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    name="yearEstablished"
+                    placeholder="Year Established"
+                    className="glass-input px-3.5 py-3 text-sm w-full bg-transparent"
+                    value={formData.yearEstablished}
+                    onChange={handleChange}
+                    required
+                  />
+                  {fieldErrors.yearEstablished && (
+                    <span className="text-[10px] text-red-400 mt-1 block pl-2">{fieldErrors.yearEstablished}</span>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Password */}

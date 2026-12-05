@@ -46,9 +46,6 @@ const industryNavItems: NavItem[] = [
 export function Sidebar() {
   const location = useLocation()
   const { collapsed, mobileOpen, closeMobile } = useSidebar()
-  const [desktop, setDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches)
-  const [dockOpen, setDockOpen] = useState(false)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { user, logout } = useAuth()
   const { unreadCount } = useChatNotificationCenter()
   const navigate = useNavigate()
@@ -67,38 +64,6 @@ export function Sidebar() {
     navigate(isIndustry ? '/industry/dashboard' : '/workshop/dashboard')
   }
 
-  const revealDock = () => {
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = null
-    setDockOpen(true)
-  }
-
-  const queueClose = () => {
-    if (!desktop) return
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setDockOpen(false), 500)
-  }
-
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px) and (pointer: fine)')
-    const updateMode = () => {
-      setDesktop(media.matches)
-      if (!media.matches) setDockOpen(true)
-      if (media.matches) setDockOpen(false)
-    }
-    const revealAtEdge = (event: MouseEvent) => {
-      if (media.matches && event.clientX <= 28) revealDock()
-    }
-    updateMode()
-    media.addEventListener('change', updateMode)
-    window.addEventListener('mousemove', revealAtEdge, { passive: true })
-    return () => {
-      media.removeEventListener('change', updateMode)
-      window.removeEventListener('mousemove', revealAtEdge)
-      if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    }
-  }, [])
-
   return (
     <>
       {mobileOpen && (
@@ -109,22 +74,13 @@ export function Sidebar() {
           aria-label="Close navigation menu"
         />
       )}
-      <div
-        className="sidebar-edge-trigger"
-        onMouseEnter={revealDock}
-        onMouseLeave={queueClose}
-        aria-hidden="true"
-      />
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 h-[100dvh] w-72 flex-col border-r border-glass/10 glass-surface transition-all duration-300',
+          'fixed inset-y-0 left-0 z-50 h-[100dvh] w-72 flex-col border-r border-[#C59B27]/25 bg-[#12100E] text-[#E6C27A] transition-all duration-300',
           mobileOpen ? '!flex !translate-x-0 shadow-2xl' : 'hidden -translate-x-full',
-          'lg:fixed lg:flex lg:top-0 lg:left-0 lg:w-[264px] lg:transition-[transform,opacity,box-shadow] lg:duration-[360ms] lg:ease-in-out lg:will-change-transform',
-          collapsed ? 'w-16' : 'w-60'
+          'lg:sticky lg:top-0 lg:flex lg:translate-x-0 lg:w-[264px] lg:flex-shrink-0',
+          collapsed && 'lg:w-16'
         )}
-        style={desktop ? { transform: dockOpen ? 'translate3d(0,0,0)' : 'translate3d(-100%,0,0)', opacity: dockOpen ? 1 : 0, boxShadow: dockOpen ? '0 0 34px rgba(50,50,50,0.16)' : 'none' } : undefined}
-        onMouseEnter={revealDock}
-        onMouseLeave={queueClose}
       >
         {/* Logo */}
         <button
@@ -133,11 +89,13 @@ export function Sidebar() {
           className={cn('flex w-full items-center gap-3 px-4 py-5 border-b border-glass/10 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent', collapsed && 'justify-center px-2')}
           aria-label={isIndustry ? 'Go to industry dashboard' : 'Go to workshop dashboard'}
         >
-          <img src="/logo-icon.png" alt="Mistry Gems" className="w-9 h-9 object-contain flex-shrink-0" />
+          <div className="w-10 h-10 rounded-xl bg-[#06202B]/80 backdrop-blur-md border border-[#7AE2CF]/30 p-1.5 flex items-center justify-center flex-shrink-0 shadow-sm">
+            <img src="/logo-icon.png" alt="Mistry Gems" className="w-full h-full object-contain" />
+          </div>
           {!collapsed && (
             <div>
-              <p className="text-sm font-bold font-sora gradient-text-bright leading-tight">Mistry Gems</p>
-              <p className="text-[10px] text-glass-dim">{isIndustry ? 'Industry Portal' : 'Workflow Platform'}</p>
+              <p className="text-sm font-bold font-sora text-[#F5D77F] leading-tight">Mistry Gems</p>
+              <p className="text-[10px] text-[#C8A97E]">{isIndustry ? 'Industry Portal' : 'Workflow Platform'}</p>
             </div>
           )}
         </button>
@@ -163,8 +121,8 @@ export function Sidebar() {
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-highlight truncate">{user.name}</p>
-                <p className="text-[10px] text-glass-dim truncate">{isIndustry ? (user.workshopName || 'Industry Account') : user.role}</p>
+                <p className="text-xs font-semibold text-[#F5D77F] truncate">{user.name}</p>
+                <p className="text-[10px] text-[#C8A97E] truncate">{isIndustry ? (user.workshopName || 'Industry Account') : user.role}</p>
               </div>
             </div>
           </div>
