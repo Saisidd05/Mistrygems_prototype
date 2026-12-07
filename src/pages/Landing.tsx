@@ -1,5 +1,7 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { VolumetricStudio } from '../components/ui/volumetric-studio'
 import {
   ArrowRight, Shield, Activity, ChevronRight,
   TrendingUp, FileText, Bell, Sparkles, Star, Briefcase, Truck
@@ -12,8 +14,11 @@ export function Landing() {
   const navigate = useNavigate()
 
   return (
-    <div className="min-h-screen text-highlight relative overflow-x-hidden">
-      <AnimatedBackground />
+    <div className="min-h-screen bg-black text-white relative overflow-x-hidden [&_*]:text-white">
+      {/* 3D WebGL Volumetric Studio Lights */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <VolumetricStudio className="min-h-screen bg-black" />
+      </div>
 
       {/* ── Navbar ── */}
       <nav className="fixed top-0 inset-x-0 z-50 glass-nav px-6 py-3.5 flex items-center justify-between">
@@ -119,7 +124,7 @@ export function Landing() {
           <h2 className="text-2xl sm:text-3xl font-bold font-sora gradient-text-bright">Everything to Run a Smart Workshop</h2>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 [perspective:1200px]">
           {[
             { title: 'Job Management', desc: 'Live tables & Kanban boards for manufacturing orders.', icon: <Briefcase size={20} className="text-accent" /> },
             { title: 'GST Quotations', desc: 'Precise quotations with automated tax calculation.', icon: <FileText size={20} className="text-accent" /> },
@@ -127,12 +132,22 @@ export function Landing() {
             { title: 'Reports & Analytics', desc: 'Revenue trends and completed job velocity charts.', icon: <TrendingUp size={20} className="text-accent" /> },
             { title: 'Notifications', desc: 'Instant alerts for status transitions & quality checks.', icon: <Bell size={20} className="text-accent" /> },
             { title: 'Customer Directory', desc: 'Central directory of clients and order histories.', icon: <Shield size={20} className="text-accent" /> },
-          ].map(f => (
-            <GlassCard key={f.title} className="p-4 space-y-2">
-              <div className="feature-icon-ring w-9 h-9 rounded-xl">{f.icon}</div>
-              <h3 className="text-sm font-bold text-highlight font-sora">{f.title}</h3>
-              <p className="text-[11px] text-glass-dim leading-relaxed">{f.desc}</p>
-            </GlassCard>
+          ].map((f, i) => (
+            <motion.div
+              key={f.title}
+              initial={{ opacity: 0, y: 60, scale: 0.75, rotateX: 28 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+              whileHover={{ scale: 1.06, y: -8, rotateX: 6, rotateY: -6 }}
+              viewport={{ once: false, amount: 0.2 }}
+              transition={{ duration: 0.55, delay: i * 0.12, ease: [0.16, 1, 0.3, 1] }}
+              style={{ transformStyle: 'preserve-3d' }}
+            >
+              <GlassCard className="p-4 space-y-2 h-full">
+                <div className="feature-icon-ring w-9 h-9 rounded-xl">{f.icon}</div>
+                <h3 className="text-sm font-bold text-highlight font-sora">{f.title}</h3>
+                <p className="text-[11px] text-glass-dim leading-relaxed">{f.desc}</p>
+              </GlassCard>
+            </motion.div>
           ))}
         </div>
 
