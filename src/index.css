@@ -1,25 +1,67 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Sora:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ─── Centralized Theme Variables ─────────────────────────────── */
-:root {
-  --deep: #DDD0C8;
-  --primary: #323232;
-  --secondary: #4A4A4A;
-  --accent: #5C5753;
-  --text: #323232;
-  --text-on-dark: #DDD0C8;
-  --text-muted: rgba(50, 50, 50, 0.65);
+:root,
+[data-theme="light"] {
+  --background: #F7F6F2;
+  --surface: #FFFFFF;
+  --surface-secondary: #F0EFE9;
+  --surface-hover: #F3F1EB;
+  --text-primary: #242522;
+  --text-secondary: #777970;
+  --text-muted: #999A92;
+  --accent: #A9824D;
+  --accent-hover: #8F6C3F;
+  --accent-soft: #F2EBDD;
+  --border: #E9E7E0;
+  --input-background: #FFFFFF;
+  --success: #247A55;
+  --warning: #A96B21;
+  --error: #C44949;
 
-  --card-bg: rgba(247, 243, 240, 0.65);
-  --card-bg-hover: rgba(255, 255, 255, 0.82);
-  --card-border: rgba(50, 50, 50, 0.14);
-  --card-border-hover: rgba(50, 50, 50, 0.35);
+  --deep: var(--background);
+  --primary: var(--accent);
+  --secondary: var(--text-secondary);
+  --text: var(--text-primary);
+  --text-on-dark: #FFFFFF;
+  --card-bg: var(--surface);
+  --card-bg-hover: var(--surface-hover);
+  --card-border: var(--border);
+  --card-border-hover: var(--accent);
+  --radius-custom: 14px;
+}
 
-  --radius-custom: 18px;
+[data-theme="dark"],
+.dark {
+  --background: #171816;
+  --surface: #222420;
+  --surface-secondary: #292B26;
+  --surface-hover: #30322C;
+  --text-primary: #F1F0EA;
+  --text-secondary: #A3A49B;
+  --text-muted: #777970;
+  --accent: #C5A16C;
+  --accent-hover: #D5B985;
+  --accent-soft: #393125;
+  --border: #343630;
+  --input-background: #222420;
+  --success: #64C494;
+  --warning: #E8B568;
+  --error: #EF7777;
+
+  --deep: var(--background);
+  --primary: var(--accent);
+  --secondary: var(--text-secondary);
+  --text: var(--text-primary);
+  --text-on-dark: #171816;
+  --card-bg: var(--surface);
+  --card-bg-hover: var(--surface-hover);
+  --card-border: var(--border);
+  --card-border-hover: var(--accent);
 }
 
 /* ─── Base Reset ─────────────────────────────────────────────── */
@@ -308,16 +350,28 @@
     transform: scale(0.98);
   }
 
+  .text-highlight {
+    color: #F5F8FF !important;
+  }
+
+  .text-glass {
+    color: #E2E8F0 !important;
+  }
+
+  .text-glass-dim {
+    color: #A8B8CF !important;
+  }
+
   /* Gradient Text */
   .gradient-text {
-    background: linear-gradient(135deg, #1F1F1F 0%, #323232 55%, #5C5753 100%);
+    background: linear-gradient(135deg, #F5F8FF 0%, #20C9FF 55%, #087BFF 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
   .gradient-text-bright {
-    background: linear-gradient(135deg, #1F1F1F 0%, #323232 50%, #666666 100%);
+    background: linear-gradient(135deg, #FFFFFF 0%, #F5F8FF 50%, #008FFF 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;

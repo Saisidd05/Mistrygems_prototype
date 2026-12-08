@@ -66,20 +66,20 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      <AnimatedBackground />
-      <div className="login-page-box w-full max-w-md rounded-2xl p-8 relative z-10 shadow-2xl bg-[#3A2314]/90 backdrop-blur-xl border border-[#C59B27]/45 text-[#F5D77F]">
-
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="h-16 w-16 rounded-2xl bg-[#06202B]/80 backdrop-blur-md border border-[#7AE2CF]/30 p-2.5 flex items-center justify-center mb-3 shadow-sm">
-            <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[#F7F6F2] text-[#242522]">
+      <div className="w-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border border-[#E9E7E0] grid grid-cols-1 lg:grid-cols-2 bg-white">
+        {/* Left: White Form Panel */}
+        <div className="p-8 sm:p-10 flex flex-col justify-center bg-white text-[#242522]">
+          {/* Brand Header */}
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="h-12 w-12 rounded-xl bg-[#171816] p-2 flex items-center justify-center mb-3">
+              <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
+            </div>
+            <h1 className="text-2xl font-bold font-sora text-[#242522]">Welcome back</h1>
+            <p className="text-xs text-[#777970] mt-1">
+              Sign in to your {loginType === 'industry' ? 'Industry' : 'Workshop'} account
+            </p>
           </div>
-          <h1 className="text-2xl font-bold font-sora gradient-text-bright">Mistry Gems</h1>
-          <p className="text-xs text-glass-dim mt-1">
-            Sign in to your {loginType === 'industry' ? 'Industry' : 'Workshop'} account
-          </p>
-        </div>
 
         {/* Two Sign-In Type Selector */}
         <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/5 border border-glass/10 mb-6">
@@ -192,13 +192,39 @@ export function Login() {
         <GoogleLoginButton registrationAccountType={loginType} />
 
         {/* Signup redirection link */}
-        <div className="mt-8 text-center border-t border-glass/10 pt-5">
-          <p className="text-xs text-glass-dim">
+        <div className="mt-6 text-center border-t border-[#E9E7E0] pt-5">
+          <p className="text-xs text-[#777970]">
             New to Mistry Gems?{' '}
-            <Link to="/signup?type=workshop" className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors ml-1">Create Workshop Account</Link>
-            <span className="mx-1 text-glass-dim">or</span>
-            <Link to="/signup?type=industry" className="text-accent font-semibold hover:text-[#1F1F1F] transition-colors">Create Industry Account</Link>
+            <Link to="/signup?type=workshop" className="text-[#242522] font-semibold underline hover:text-[#A9824D] transition-colors ml-1">Create Workshop Account</Link>
+            <span className="mx-1 text-[#777970]">or</span>
+            <Link to="/signup?type=industry" className="text-[#242522] font-semibold underline hover:text-[#A9824D] transition-colors">Create Industry Account</Link>
           </p>
+        </div>
+        </div>
+
+        {/* Right: Dark Graphite Info Panel */}
+        <div className="hidden lg:flex flex-col justify-center p-10 bg-gradient-to-br from-[#242522] via-[#171816] to-[#111110] text-[#F1F0EA] relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#A9824D]/15 blur-3xl" />
+          <div className="space-y-4 relative z-10">
+            {[
+              { title: 'Smart Workshop Management', desc: 'Track manufacturing jobs, quotes, and invoices in one place.' },
+              { title: 'Direct Industry Procurement', desc: 'Connect with verified MSMEs and request instant quotations.' },
+              { title: 'GST-Ready Billing & Reports', desc: 'Automated tax calculations and real-time revenue analytics.' },
+              { title: 'Live Production Updates', desc: 'Stay informed on order status, quality checks, and dispatch.' },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                to="/#workflow"
+                className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#F1F0EA]">{item.title}</p>
+                  <p className="text-xs text-[#A3A49B] mt-0.5">{item.desc}</p>
+                </div>
+                <ArrowRight size={16} className="text-[#C5A16C] flex-shrink-0" />
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 
