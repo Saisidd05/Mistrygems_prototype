@@ -46,19 +46,40 @@ export function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-card p-4 sm:p-6 border-glass-bright">
-        <div>
-          <span className="glass-badge mb-2">Welcome Back, {user?.name}</span>
-          <h1 className="text-xl sm:text-2xl font-bold font-sora gradient-text-bright">Workshop Command Center</h1>
-          <p className="text-xs text-glass-dim mt-1">Real-time production pipeline and key business operational metrics.</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-          <GlowButton variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => navigate('/workshop/reports')}>
-            View Reports
-          </GlowButton>
-          <GlowButton size="sm" className="w-full sm:w-auto" icon={<Plus size={16} />} onClick={() => setOpenNewJobModal(true)}>
-            Create New Job
-          </GlowButton>
+      <div className="relative overflow-hidden rounded-2xl border border-[#C5A16C]/30 bg-[#0D0F14] p-5 sm:p-7 text-[#F1F0EA] shadow-2xl">
+        <img
+          src="https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=900&q=80"
+          alt="CNC Machining"
+          className="pointer-events-none absolute right-0 top-0 h-full w-full md:w-1/2 object-cover opacity-35"
+          style={{ maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 20%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 20%, transparent 100%)' }}
+        />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C5A16C]/35 bg-[#C5A16C]/10 px-3 py-1 text-xs font-medium text-[#F5C451] mb-2">
+              Welcome Back, {user?.name}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-bold font-sora text-white">
+              Workshop <span className="text-[#F5C451]">Command Center</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#A3A49B] mt-1">Real-time production pipeline and key business operational metrics.</p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+            <button
+              type="button"
+              onClick={() => navigate('/workshop/reports')}
+              className="w-full sm:w-auto rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-[#F1F0EA] backdrop-blur-md transition-colors hover:bg-white/10"
+            >
+              View Reports
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenNewJobModal(true)}
+              className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto rounded-xl bg-[#F5C451] px-4 py-2.5 text-xs font-bold text-[#0D0F14] shadow-lg shadow-[#F5C451]/20 transition-all hover:bg-[#eab308]"
+            >
+              <Plus size={16} />
+              Create New Job
+            </button>
+          </div>
         </div>
       </div>
 

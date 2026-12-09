@@ -37,21 +37,21 @@
 
 [data-theme="dark"],
 .dark {
-  --background: #171816;
-  --surface: #222420;
-  --surface-secondary: #292B26;
-  --surface-hover: #30322C;
-  --text-primary: #F1F0EA;
-  --text-secondary: #A3A49B;
-  --text-muted: #777970;
-  --accent: #C5A16C;
-  --accent-hover: #D5B985;
-  --accent-soft: #393125;
-  --border: #343630;
-  --input-background: #222420;
-  --success: #64C494;
-  --warning: #E8B568;
-  --error: #EF7777;
+  --background: #0D0F14;
+  --surface: #14171F;
+  --surface-secondary: #1A1E28;
+  --surface-hover: #1E2330;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --accent: #F5C451;
+  --accent-hover: #EAB308;
+  --accent-soft: rgba(245, 196, 81, 0.14);
+  --border: #232733;
+  --input-background: #14171F;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --error: #EF4444;
 
   --deep: var(--background);
   --primary: var(--accent);
