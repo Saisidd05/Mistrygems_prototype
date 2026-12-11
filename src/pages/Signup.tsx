@@ -131,10 +131,13 @@ export default function Signup() {
     'w-full rounded-xl bg-white border border-[#E9E7E0] text-sm text-[#242522] placeholder-[#999A92] py-2.5 pl-10 pr-3.5 transition-colors duration-200 focus:outline-none focus:border-[#242522] focus:ring-2 focus:ring-[#242522]/10'
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[#F7F6F2] text-[#242522]">
-      <div className="w-full max-w-6xl rounded-2xl overflow-hidden shadow-2xl border border-[#E9E7E0] grid grid-cols-1 lg:grid-cols-12 bg-white">
-        {/* Left: White Form Panel */}
-        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white text-[#242522]">
+    <div
+      className="min-h-screen flex items-center justify-center p-4 sm:p-6 text-[#242522]"
+      style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
+    >
+      <div className="w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl border border-[#E9E7E0] bg-white">
+        {/* Form Panel */}
+        <div className="p-6 sm:p-8 flex flex-col justify-center bg-white text-[#242522]">
           {/* Brand Header */}
           <div className="flex flex-col items-center text-center mb-5">
             <div className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#171816] p-2">
@@ -321,31 +324,6 @@ export default function Signup() {
                 Sign In
               </Link>
             </p>
-          </div>
-        </div>
-
-        {/* Right: Dark Graphite Info Panel */}
-        <div className="hidden lg:flex lg:col-span-5 flex-col justify-center p-10 bg-gradient-to-br from-[#242522] via-[#171816] to-[#111110] text-[#F1F0EA] relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#A9824D]/15 blur-3xl" />
-          <div className="space-y-4 relative z-10">
-            {[
-              { title: 'Smart Workshop Management', desc: 'Track manufacturing jobs, quotes, and invoices in one place.' },
-              { title: 'Direct Industry Procurement', desc: 'Connect with verified MSMEs and request instant quotations.' },
-              { title: 'GST-Ready Billing & Reports', desc: 'Automated tax calculations and real-time revenue analytics.' },
-              { title: 'Live Production Updates', desc: 'Stay informed on order status, quality checks, and dispatch.' },
-            ].map((item) => (
-              <Link
-                key={item.title}
-                to="/#workflow"
-                className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-[#F1F0EA]">{item.title}</p>
-                  <p className="text-xs text-[#A3A49B] mt-0.5">{item.desc}</p>
-                </div>
-                <ArrowRight size={16} className="text-[#C5A16C] flex-shrink-0" />
-              </Link>
-            ))}
           </div>
         </div>
       </div>
