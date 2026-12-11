@@ -229,30 +229,30 @@ export function ChatTemplate({
                     className={cn(
                       "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-all",
                       isSelected
-                        ? "bg-white/25 border border-sky-200/50 shadow-md"
-                        : "hover:bg-white/12 border border-transparent"
+                        ? "bg-gradient-to-r from-white via-white/95 to-sky-50/90 border border-white shadow-md"
+                        : "bg-gradient-to-r from-white/85 via-white/75 to-white/60 hover:from-white hover:to-white/85 border border-white/40"
                     )}
                   >
-                    <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-[#4E2F1B] text-xs font-extrabold text-white ring-2 ring-white/30">
+                    <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#111111] to-[#4E2F1B] text-xs font-extrabold text-white ring-2 ring-black/10">
                       {getInitials(contact.name)}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-bold text-white">
+                        <span className="truncate text-sm font-extrabold text-[#111111]">
                           {contact.name}
                         </span>
                         {contact.lastAt && (
-                          <span className="flex-shrink-0 text-[10px] text-sky-100/80">
+                          <span className="flex-shrink-0 text-[10px] font-semibold text-[#4A4A52]">
                             {formatTime(contact.lastAt)}
                           </span>
                         )}
                       </div>
                       <div className="mt-0.5 flex items-center justify-between gap-2">
-                        <p className="truncate text-xs text-white/75">
+                        <p className="truncate text-xs font-medium text-[#3A3A40]">
                           {contact.lastMessage || contact.subtitle || "Start a conversation"}
                         </p>
                         {Boolean(contact.unread && contact.unread > 0) && (
-                          <span className="flex h-5 min-w-[20px] flex-shrink-0 items-center justify-center rounded-full bg-sky-400 px-1.5 text-[10px] font-extrabold text-[#0B1F4D]">
+                          <span className="flex h-5 min-w-[20px] flex-shrink-0 items-center justify-center rounded-full bg-[#111111] px-1.5 text-[10px] font-extrabold text-white">
                             {contact.unread}
                           </span>
                         )}
@@ -306,10 +306,10 @@ export function ChatTemplate({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="truncate font-heading text-sm font-extrabold text-white">
+                    <h3 className="inline-block max-w-full truncate rounded-full bg-gradient-to-r from-white via-white/95 to-sky-100/90 px-3 py-0.5 font-heading text-sm font-extrabold text-[#111111] shadow-sm">
                       {activeContact.name}
                     </h3>
-                    <p className="text-[11px] text-sky-100/85">
+                    <p className="mt-0.5 pl-1 text-[11px] text-sky-100/90">
                       {isTyping ? "Typing…" : isOnline ? "Online" : "Active in Mistry Gems"}
                     </p>
                   </div>

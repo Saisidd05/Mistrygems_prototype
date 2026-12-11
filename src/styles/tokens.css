@@ -97,8 +97,8 @@
 [data-theme="dark"],
 .dark {
   /* Surfaces */
-  --mg-bg: #0A1128;
-  --mg-bg-gradient: linear-gradient(135deg, #0A1128 0%, #0F1F4D 100%);
+  --mg-bg: #000000;
+  --mg-bg-gradient: #000000;
   --mg-surface: rgba(255, 255, 255, 0.04);
   --mg-surface-secondary: rgba(255, 255, 255, 0.07);
   --mg-card: rgba(255, 255, 255, 0.05);

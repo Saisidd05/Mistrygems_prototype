@@ -36,7 +36,12 @@
     min-height: 100dvh;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--mg-font-heading);
     letter-spacing: -0.025em;
     color: var(--mg-text);
@@ -72,44 +77,85 @@
   }
 }
 
-/* Circularly Running Gold Border Light (No Glow) */
-@property --mg-ring-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes mgGoldRingSpin {
-  0% {
-    --mg-ring-angle: 0deg;
-  }
-  100% {
-    --mg-ring-angle: 360deg;
-  }
-}
-
 /* ─── Component Layer ────────────────────────────────────────────────────── */
 @layer components {
-  /* Core Surface Card */
+
+  /* Core Surface Card — Vibrant Powder Blue → Soft Lavender White → Warm Sunset Peach */
   .mg-card,
   .glass-card {
-    background: var(--mg-card);
-    border: 1px solid var(--mg-border);
+    background: linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%);
+    color: #111111;
+    --mg-text: #111111;
+    --mg-text-secondary: #3A3A40;
+    --mg-muted: #5A5A62;
+    --mg-surface: rgba(255, 255, 255, 0.55);
+    --mg-surface-secondary: rgba(255, 255, 255, 0.72);
+    --mg-border: rgba(17, 17, 17, 0.10);
+    border: 1px solid rgba(17, 17, 17, 0.10);
     border-radius: var(--mg-radius-card);
-    box-shadow: var(--mg-shadow-card);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
   }
 
+  .mg-card h1,
+  .mg-card h2,
+  .mg-card h3,
+  .mg-card h4,
+  .mg-card .text-highlight,
+  .mg-card .text-glass,
+  .glass-card h1,
+  .glass-card h2,
+  .glass-card h3,
+  .glass-card h4,
+  .glass-card .text-highlight,
+  .glass-card .text-glass {
+    color: #111111 !important;
+  }
+
+  .mg-card .text-glass-dim,
+  .glass-card .text-glass-dim {
+    color: #4A4A52 !important;
+  }
+
+  /* Dark Mode Boxes — Deeper Dark Blue & Muted Sky Blue Gradient */
   .dark .mg-card,
   .dark .glass-card {
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: linear-gradient(135deg, #050D1E 0%, #0A1E47 55%, #125E8A 100%);
+    color: #FFFFFF;
+    --mg-text: #FFFFFF;
+    --mg-text-secondary: #E0F2FE;
+    --mg-muted: rgba(224, 242, 254, 0.82);
+    --mg-surface: rgba(0, 0, 0, 0.28);
+    --mg-surface-secondary: rgba(0, 0, 0, 0.38);
+    --mg-border: rgba(56, 189, 248, 0.28);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .dark .mg-card h1,
+  .dark .mg-card h2,
+  .dark .mg-card h3,
+  .dark .mg-card h4,
+  .dark .mg-card .text-highlight,
+  .dark .mg-card .text-glass,
+  .dark .glass-card h1,
+  .dark .glass-card h2,
+  .dark .glass-card h3,
+  .dark .glass-card h4,
+  .dark .glass-card .text-highlight,
+  .dark .glass-card .text-glass {
+    color: #FFFFFF !important;
+  }
+
+  .dark .mg-card .text-glass-dim,
+  .dark .glass-card .text-glass-dim {
+    color: rgba(224, 242, 254, 0.85) !important;
   }
 
   .mg-card-interactive:hover,
   .glass-card:hover {
-    box-shadow: var(--mg-shadow-card-hover);
-    border-color: var(--card-border-hover);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.38);
   }
 
   .glass-surface {
@@ -118,49 +164,20 @@
     border-radius: var(--mg-radius-shell);
   }
 
+  /* Clean Solid Pill Buttons (No Glow) */
   .mg-btn-primary,
   .btn-glow {
     @apply relative inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-full transition-transform duration-200 select-none cursor-pointer;
     background: #111111;
     color: #FFFFFF;
-    border: 1.5px solid transparent;
+    border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: none !important;
-    text-shadow: none;
-    isolation: isolate;
-  }
-
-  .mg-btn-primary::before,
-  .btn-glow::before,
-  .mg-btn-secondary::before,
-  .btn-outline::before,
-  button[type="submit"]::before {
-    content: "";
-    position: absolute;
-    inset: -1.5px;
-    border-radius: inherit;
-    padding: 2px;
-    background: conic-gradient(
-      from var(--mg-ring-angle),
-      transparent 0deg,
-      transparent 250deg,
-      #B8860B 285deg,
-      #F5C451 325deg,
-      #FFF2B2 350deg,
-      transparent 360deg
-    );
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: mgGoldRingSpin 2.4s linear infinite;
-    pointer-events: none;
-    z-index: 1;
+    text-shadow: none !important;
   }
 
   .mg-btn-primary:hover:not(:disabled),
   .btn-glow:hover:not(:disabled) {
-    background: #1B1B1B;
+    background: #222222;
     color: #FFFFFF;
     transform: scale(1.02);
     box-shadow: none !important;
@@ -172,15 +189,15 @@
     box-shadow: none !important;
   }
 
-  /* Secondary / Ghost Pill Button with Running Gold Ring (No Glow) */
+  /* Secondary / Ghost Pill Button (No Glow) */
   .mg-btn-secondary,
   .btn-outline {
     @apply relative inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-full transition-transform duration-200 select-none cursor-pointer;
     background: var(--mg-card);
     color: var(--mg-text);
-    border: 1.5px solid var(--mg-border-strong);
+    border: 1px solid var(--mg-border-strong);
     box-shadow: none !important;
-    isolation: isolate;
+    text-shadow: none !important;
   }
 
   .mg-btn-secondary:hover:not(:disabled),
@@ -350,6 +367,7 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -357,7 +375,10 @@
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
