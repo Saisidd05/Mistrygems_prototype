@@ -6,6 +6,7 @@ import { IndustryDataProvider } from './context/IndustryDataContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { ToastProvider } from './components/ui/Toast'
 import { Layout } from './components/layout/Layout'
+import { IntroSplash } from './components/layout/IntroSplash'
 import { CustomCursor } from './components/ui/CustomCursor'
 
 import { Landing } from './pages/Landing'
@@ -58,6 +59,7 @@ export default function App() {
           <ToastProvider>
             <BrowserRouter>
               <ChatNotificationProvider>
+                <IntroSplash />
                 <CustomCursor />
                 <Routes>
                 {/* Public Landing & Login */}

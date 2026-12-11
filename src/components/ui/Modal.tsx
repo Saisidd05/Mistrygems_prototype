@@ -33,25 +33,31 @@ export function Modal({ open, onClose, title, children, maxWidth = 'md' }: Modal
   return createPortal(
     <div
       ref={overlayRef}
-      className="modal-overlay"
-      onClick={(e) => { if (e.target === overlayRef.current) onClose() }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || 'Dialog'}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+      onClick={e => {
+        if (e.target === overlayRef.current) onClose()
+      }}
     >
-      <div className={`modal-box w-full ${maxWidths[maxWidth]}`}>
+      <div className={`modal-box w-full ${maxWidths[maxWidth]} max-h-[90dvh] overflow-y-auto p-6`}>
         {title && (
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold font-sora gradient-text-bright">{title}</h2>
+          <div className="mb-4 flex items-center justify-between border-b border-[var(--mg-border)] pb-3.5">
+            <h3 className="font-heading text-lg font-extrabold text-[var(--mg-text)]">{title}</h3>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-glass-dim hover:text-highlight hover:bg-white/5 transition-all"
               aria-label="Close modal"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--mg-muted)] transition-colors hover:bg-[var(--mg-surface-secondary)] hover:text-[var(--mg-text)]"
             >
-              <X size={18} />
+              <X size={17} strokeWidth={1.75} />
             </button>
           </div>
         )}
         {children}
       </div>
     </div>,
-    document.body,
+    document.body
   )
 }

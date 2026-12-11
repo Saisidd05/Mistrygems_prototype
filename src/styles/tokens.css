@@ -1,0 +1,179 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Mistry Gems — Design System Tokens (Light Default + Dark Navy/Cyan)
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root,
+[data-theme="light"] {
+  /* Surfaces */
+  --mg-bg: #E9E8E4;
+  --mg-bg-gradient: #E9E8E4;
+  --mg-surface: #FAFAF8;
+  --mg-surface-secondary: #F2F1ED;
+  --mg-card: #FFFFFF;
+  --mg-card-hover: #FFFFFF;
+
+  /* Text */
+  --mg-text: #111111;
+  --mg-text-secondary: #52524E;
+  --mg-muted: #8A8A85;
+
+  /* Borders */
+  --mg-border: rgba(0, 0, 0, 0.06);
+  --mg-border-strong: rgba(0, 0, 0, 0.12);
+
+  /* Brand & Accents */
+  --mg-navy: #0B1F4D;
+  --mg-cyan: #22C3E6;
+  --mg-accent: #0B1F4D;
+  --mg-accent-hover: #143275;
+  --mg-accent-soft: rgba(34, 195, 230, 0.12);
+
+  /* Primary Button */
+  --mg-btn-bg: #111111;
+  --mg-btn-fg: #FFFFFF;
+  --mg-btn-hover: #262626;
+
+  /* Status Chips (Pastel) */
+  --mg-success: #10B981;
+  --mg-success-bg: rgba(16, 185, 129, 0.12);
+  --mg-success-fg: #047857;
+
+  --mg-warning: #F59E0B;
+  --mg-warning-bg: rgba(245, 158, 11, 0.14);
+  --mg-warning-fg: #B45309;
+
+  --mg-danger: #EF4444;
+  --mg-danger-bg: rgba(239, 68, 68, 0.12);
+  --mg-danger-fg: #B91C1C;
+
+  --mg-info: #3B82F6;
+  --mg-info-bg: rgba(59, 130, 246, 0.12);
+  --mg-info-fg: #1D4ED8;
+
+  /* Inputs */
+  --mg-input-bg: #FFFFFF;
+  --mg-input-border: rgba(0, 0, 0, 0.10);
+
+  /* Shape & Depth */
+  --mg-radius-shell: 28px;
+  --mg-radius-card: 22px;
+  --mg-radius-pill: 9999px;
+  --mg-shadow-card: 0 8px 30px rgba(0, 0, 0, 0.05);
+  --mg-shadow-card-hover: 0 14px 36px rgba(0, 0, 0, 0.09);
+  --mg-shadow-shell: 0 12px 40px rgba(0, 0, 0, 0.06);
+
+  /* Typography */
+  --mg-font-heading: 'Manrope', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --mg-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Legacy Variable Aliases (preserves existing component compatibility) */
+  --background: var(--mg-bg);
+  --surface: var(--mg-card);
+  --surface-secondary: var(--mg-surface);
+  --surface-hover: var(--mg-surface-secondary);
+  --text-primary: var(--mg-text);
+  --text-secondary: var(--mg-text-secondary);
+  --text-muted: var(--mg-muted);
+  --accent: var(--mg-navy);
+  --accent-hover: var(--mg-accent-hover);
+  --accent-soft: var(--mg-accent-soft);
+  --border: var(--mg-border);
+  --input-background: var(--mg-input-bg);
+  --success: var(--mg-success);
+  --warning: var(--mg-warning);
+  --error: var(--mg-danger);
+  --deep: var(--mg-bg);
+  --primary: var(--mg-btn-bg);
+  --secondary: var(--mg-muted);
+  --text: var(--mg-text);
+  --text-on-dark: var(--mg-btn-fg);
+  --card-bg: var(--mg-card);
+  --card-bg-hover: var(--mg-card-hover);
+  --card-border: var(--mg-border);
+  --card-border-hover: rgba(11, 31, 77, 0.18);
+  --radius-custom: var(--mg-radius-card);
+}
+
+[data-theme="dark"],
+.dark {
+  /* Surfaces */
+  --mg-bg: #0A1128;
+  --mg-bg-gradient: linear-gradient(135deg, #0A1128 0%, #0F1F4D 100%);
+  --mg-surface: rgba(255, 255, 255, 0.04);
+  --mg-surface-secondary: rgba(255, 255, 255, 0.07);
+  --mg-card: rgba(255, 255, 255, 0.05);
+  --mg-card-hover: rgba(255, 255, 255, 0.08);
+
+  /* Text */
+  --mg-text: #F4F6FB;
+  --mg-text-secondary: #C5D0E6;
+  --mg-muted: #9AA7C7;
+
+  /* Borders */
+  --mg-border: rgba(255, 255, 255, 0.08);
+  --mg-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Brand & Accents */
+  --mg-navy: #0B1F4D;
+  --mg-cyan: #22C3E6;
+  --mg-accent: #22C3E6;
+  --mg-accent-hover: #38D2F2;
+  --mg-accent-soft: rgba(34, 195, 230, 0.16);
+
+  /* Primary Button */
+  --mg-btn-bg: #22C3E6;
+  --mg-btn-fg: #0A1128;
+  --mg-btn-hover: #3CD1F0;
+
+  /* Status Chips (Soft Pastel on Dark) */
+  --mg-success: #10B981;
+  --mg-success-bg: rgba(16, 185, 129, 0.16);
+  --mg-success-fg: #34D399;
+
+  --mg-warning: #F59E0B;
+  --mg-warning-bg: rgba(245, 158, 11, 0.16);
+  --mg-warning-fg: #FBBF24;
+
+  --mg-danger: #EF4444;
+  --mg-danger-bg: rgba(239, 68, 68, 0.16);
+  --mg-danger-fg: #F87171;
+
+  --mg-info: #3B82F6;
+  --mg-info-bg: rgba(59, 130, 246, 0.16);
+  --mg-info-fg: #60A5FA;
+
+  /* Inputs */
+  --mg-input-bg: rgba(255, 255, 255, 0.06);
+  --mg-input-border: rgba(255, 255, 255, 0.12);
+
+  /* Shape & Depth */
+  --mg-shadow-card: 0 8px 30px rgba(0, 0, 0, 0.28);
+  --mg-shadow-card-hover: 0 12px 36px rgba(34, 195, 230, 0.16);
+  --mg-shadow-shell: 0 12px 44px rgba(0, 0, 0, 0.40);
+
+  /* Legacy Variable Aliases */
+  --background: var(--mg-bg);
+  --surface: var(--mg-card);
+  --surface-secondary: var(--mg-surface);
+  --surface-hover: var(--mg-surface-secondary);
+  --text-primary: var(--mg-text);
+  --text-secondary: var(--mg-text-secondary);
+  --text-muted: var(--mg-muted);
+  --accent: var(--mg-cyan);
+  --accent-hover: var(--mg-accent-hover);
+  --accent-soft: var(--mg-accent-soft);
+  --border: var(--mg-border);
+  --input-background: var(--mg-input-bg);
+  --success: var(--mg-success);
+  --warning: var(--mg-warning);
+  --error: var(--mg-danger);
+  --deep: var(--mg-bg);
+  --primary: var(--mg-btn-bg);
+  --secondary: var(--mg-muted);
+  --text: var(--mg-text);
+  --text-on-dark: var(--mg-btn-fg);
+  --card-bg: var(--mg-card);
+  --card-bg-hover: var(--mg-card-hover);
+  --card-border: var(--mg-border);
+  --card-border-hover: rgba(34, 195, 230, 0.35);
+}

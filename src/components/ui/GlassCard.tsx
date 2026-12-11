@@ -11,15 +11,14 @@ interface GlassCardProps {
   id?: string
 }
 
-export function GlassCard({ children, className, hover = true, tilt = false, glow = false, onClick, id }: GlassCardProps) {
+export function GlassCard({ children, className, hover = true, onClick, id }: GlassCardProps) {
   return (
     <div
       id={id}
       onClick={onClick}
       className={cn(
-        'glass-card',
-        tilt && 'tilt-hover',
-        glow && 'animate-pulse-glow',
+        'mg-card',
+        hover && 'mg-card-interactive',
         onClick && 'cursor-pointer',
         className
       )}
@@ -39,42 +38,37 @@ interface StatCardProps {
   className?: string
 }
 
-const colorMap = {
-  blue: 'from-[#323232]/15 to-[#323232]/5',
-  cyan: 'from-[#323232]/12 to-[#5C5753]/10',
-  green: 'from-emerald-700/15 to-emerald-900/10',
-  amber: 'from-amber-700/15 to-amber-900/10',
-  violet: 'from-stone-700/15 to-stone-900/10',
-}
-
-export function StatCard({ label, value, icon, sub, trend, color = 'blue', className }: StatCardProps) {
+export function StatCard({ label, value, icon, sub, trend, className }: StatCardProps) {
   return (
-    <div className={cn(
-      'glass-card p-5 flex flex-col gap-3 hover:scale-[1.02] transition-all duration-300 cursor-default group',
-      className
-    )}>
+    <div
+      className={cn(
+        'mg-card mg-card-interactive p-5 flex flex-col gap-3 transition-all duration-200 hover:-translate-y-1',
+        className
+      )}
+    >
       <div className="flex items-start justify-between">
-        <div className={cn(
-          'feature-icon-ring bg-gradient-to-br',
-          colorMap[color]
-        )}>
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--mg-surface-secondary)] text-[#0B1F4D] dark:text-[#22C3E6]">
           {icon}
         </div>
         {trend && (
-          <span className={cn(
-            'text-xs font-semibold px-2 py-0.5 rounded-full',
-            trend === 'up' ? 'text-emerald-700 bg-emerald-700/10' :
-            trend === 'down' ? 'text-red-700 bg-red-700/10' :
-            'text-glass-dim bg-[#323232]/8'
-          )}>
-            {trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→'}
+          <span
+            className={cn(
+              'text-xs font-semibold px-2.5 py-0.5 rounded-full',
+              trend === 'up'
+                ? 'bg-[var(--mg-success-bg)] text-[var(--mg-success-fg)]'
+                : trend === 'down'
+                ? 'bg-[var(--mg-danger-bg)] text-[var(--mg-danger-fg)]'
+                : 'bg-[var(--mg-surface-secondary)] text-[var(--mg-muted)]'
+            )}
+          >
+            {trend === 'up' ? '↑ Up' : trend === 'down' ? '↓ Down' : '→ Flat'}
           </span>
         )}
       </div>
       <div>
-        <p className="text-2xl font-bold font-sora gradient-text-bright">{value}</p>
-        <p className="text-xs text-glass-dim mt-0.5">{label}</p>
-        {sub && <p className="text-xs text-glass-dim mt-1">{sub}</p>}
+        <p className="font-heading text-2xl font-extrabold text-[var(--mg-text)]">{value}</p>
+        <p className="text-xs font-medium text-[var(--mg-muted)] mt-0.5">{label}</p>
+        {sub && <p className="text-[11px] text-[var(--mg-muted)] mt-1">{sub}</p>}
       </div>
     </div>
   )

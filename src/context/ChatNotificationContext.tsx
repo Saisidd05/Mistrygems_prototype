@@ -88,7 +88,7 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
         const oldUnread = previousUnread.current
         const newMessages = initialized.current
           ? next.filter(thread => thread.unread > (oldUnread[thread.id] || 0) && viewingConversation.current !== thread.id)
-          : []
+          : next.filter(thread => thread.unread > 0 && viewingConversation.current !== thread.id)
         previousUnread.current = Object.fromEntries(next.map(thread => [thread.id, thread.unread]))
         initialized.current = true
         setThreads(next)

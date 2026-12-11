@@ -9,18 +9,27 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode
 }
 
-export function GlowButton({ variant = 'glow', size = 'md', loading, icon, children, className, disabled, ...props }: ButtonProps) {
+export function GlowButton({
+  variant = 'glow',
+  size = 'md',
+  loading,
+  icon,
+  children,
+  className,
+  disabled,
+  ...props
+}: ButtonProps) {
   const sizeClasses = {
-    sm: 'px-3 py-1.5 text-xs gap-1.5',
+    sm: 'px-3.5 py-2 text-xs gap-1.5',
     md: 'px-5 py-2.5 text-sm gap-2',
     lg: 'px-7 py-3.5 text-base gap-2.5',
   }
 
   const variantClasses = {
-    glow: 'btn-glow',
-    outline: 'btn-outline',
-    ghost: 'text-glass hover:text-highlight hover:bg-white/5 rounded-xl transition-all duration-200',
-    danger: 'bg-red-500/20 border border-red-500/30 text-red-400 hover:bg-red-500/30 hover:border-red-500/50 rounded-xl transition-all duration-200',
+    glow: 'mg-btn-primary',
+    outline: 'mg-btn-secondary',
+    ghost: 'rounded-full text-[var(--mg-text-secondary)] hover:text-[var(--mg-text)] hover:bg-[var(--mg-surface-secondary)] transition-all duration-200',
+    danger: 'rounded-full bg-[var(--mg-danger-bg)] text-[var(--mg-danger-fg)] hover:bg-[#EF4444]/20 border border-[#EF4444]/25 transition-all duration-200',
   }
 
   return (
