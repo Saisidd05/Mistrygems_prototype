@@ -373,15 +373,15 @@ function AccountSettingsView({ mode }: { mode: AccountType }) {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold font-sora text-[#323232] truncate">{displayValues.name || '—'}</h2>
+              <h2 className="text-base font-bold font-sora text-[var(--mg-text)] truncate">{displayValues.name || '—'}</h2>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#323232] text-[#DDD0C8]">
                 <ShieldCheck size={12} /> {isIndustry ? 'Industry Account' : user.role || 'Workshop Owner'}
               </span>
             </div>
             <p className="text-xs text-glass-dim mt-0.5 truncate">{displayValues.workshopName || '—'}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-[11px] text-glass-dim">
-              <span>Account ID: <span className="font-mono font-semibold text-[#323232]">{user.id}</span></span>
-              {user.username && <span>Username: <span className="font-mono text-[#323232]">@{user.username}</span></span>}
+              <span>Account ID: <span className="font-mono font-semibold text-[var(--mg-text)]">{user.id}</span></span>
+              {user.username && <span>Username: <span className="font-mono text-[var(--mg-text)]">@{user.username}</span></span>}
               {user.createdAt && (
                 <span className="inline-flex items-center gap-1">
                   <Calendar size={11} /> Registered: {formatDate(user.createdAt)}
@@ -416,7 +416,7 @@ function AccountSettingsView({ mode }: { mode: AccountType }) {
             {/* A. Personal Information (Edit Mode) */}
             <GlassCard className="p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#323232]/12 pb-3">
-                <h3 className="text-base font-bold font-sora text-[#323232] flex items-center gap-2">
+                <h3 className="text-base font-bold font-sora text-[var(--mg-text)] flex items-center gap-2">
                   <UserIcon size={18} /> Personal Information
                 </h3>
                 <span className="text-[11px] text-glass-dim"><span className="text-red-600">*</span> Required</span>
@@ -432,7 +432,7 @@ function AccountSettingsView({ mode }: { mode: AccountType }) {
                   )}
                 </div>
                 <div className="flex-1 min-w-0 space-y-1.5">
-                  <p className="text-xs font-semibold text-[#323232]">
+                  <p className="text-xs font-semibold text-[var(--mg-text)]">
                     Profile Photo <span className="text-glass-dim font-normal">(Optional)</span>
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
@@ -503,7 +503,7 @@ function AccountSettingsView({ mode }: { mode: AccountType }) {
             {/* B. Business Information (Edit Mode) */}
             <GlassCard className="p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#323232]/12 pb-3">
-                <h3 className="text-base font-bold font-sora text-[#323232] flex items-center gap-2">
+                <h3 className="text-base font-bold font-sora text-[var(--mg-text)] flex items-center gap-2">
                   <Building2 size={18} /> {isIndustry ? 'Company Information' : 'Workshop Information'}
                 </h3>
                 <span className="text-[11px] text-glass-dim"><span className="text-red-600">*</span> Required</span>
@@ -714,7 +714,7 @@ function AccountSettingsView({ mode }: { mode: AccountType }) {
           {/* A. Personal Information (View Mode) */}
           <GlassCard className="p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-[#323232]/12 pb-3">
-              <h3 className="text-base font-bold font-sora text-[#323232] flex items-center gap-2">
+              <h3 className="text-base font-bold font-sora text-[var(--mg-text)] flex items-center gap-2">
                 <UserIcon size={18} /> Personal Information
               </h3>
             </div>
@@ -747,7 +747,7 @@ function AccountSettingsView({ mode }: { mode: AccountType }) {
           {/* B. Business Information (View Mode) */}
           <GlassCard className="p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-[#323232]/12 pb-3">
-              <h3 className="text-base font-bold font-sora text-[#323232] flex items-center gap-2">
+              <h3 className="text-base font-bold font-sora text-[var(--mg-text)] flex items-center gap-2">
                 <Building2 size={18} /> {isIndustry ? 'Company Information' : 'Workshop Information'}
               </h3>
             </div>
@@ -825,7 +825,7 @@ function FormField({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-[#323232] mb-1.5">
+      <span className="block text-xs font-medium text-[var(--mg-text)] mb-1.5">
         {label}
         {required && <span className="text-red-600 ml-0.5">*</span>}
         {optional && <span className="text-glass-dim font-normal ml-1">(Optional)</span>}
@@ -861,7 +861,7 @@ function DetailItem({
       <p
         className={cn(
           'text-xs font-semibold mt-1 break-words',
-          isEmpty ? 'text-glass-dim italic font-normal' : 'text-[#323232]',
+          isEmpty ? 'text-glass-dim italic font-normal' : 'text-[var(--mg-text)]',
           mono && !isEmpty && 'font-mono'
         )}
       >

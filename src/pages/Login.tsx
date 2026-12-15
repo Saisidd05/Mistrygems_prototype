@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { Lock, User, ArrowRight, Mail } from 'lucide-react'
 import { useAuth, getDashboardPath } from '../context/AuthContext'
 import { GlowButton } from '../components/ui/GlowButton'
@@ -75,9 +76,19 @@ export function Login() {
         <div className="p-8 sm:p-10 flex flex-col justify-center bg-white text-[#242522]">
           {/* Brand Header */}
           <div className="flex flex-col items-center text-center mb-6">
-            <div className="h-12 w-12 rounded-xl bg-[#171816] p-2 flex items-center justify-center mb-3">
+            <motion.button
+              type="button"
+              layoutId="mg-brand-logo"
+              onClick={() => navigate('/')}
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+              title="Back to Landing Page"
+              aria-label="Go to Mistry Gems Landing Page"
+              className="h-12 w-12 rounded-xl bg-[#171816] p-2 flex items-center justify-center mb-3 cursor-pointer shadow-md ring-1 ring-[#B89347]/30 hover:ring-[#B89347]"
+            >
               <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
-            </div>
+            </motion.button>
             <h1 className="text-2xl font-bold font-sora text-[#242522]">Welcome back</h1>
             <p className="text-xs text-[#777970] mt-1">
               Sign in to your {loginType === 'industry' ? 'Industry' : 'Workshop'} account

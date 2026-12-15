@@ -4,22 +4,22 @@
 
 :root,
 [data-theme="light"] {
-  /* Surfaces */
-  --mg-bg: #E9E8E4;
-  --mg-bg-gradient: #E9E8E4;
-  --mg-surface: #FAFAF8;
-  --mg-surface-secondary: #F2F1ED;
+  /* Surfaces — Matched with Landing Page Warm Alabaster */
+  --mg-bg: #F6F5F0;
+  --mg-bg-gradient: #F6F5F0;
+  --mg-surface: #FAF9F6;
+  --mg-surface-secondary: #ECEAE2;
   --mg-card: #FFFFFF;
   --mg-card-hover: #FFFFFF;
 
   /* Text */
-  --mg-text: #111111;
-  --mg-text-secondary: #52524E;
-  --mg-muted: #8A8A85;
+  --mg-text: #141517;
+  --mg-text-secondary: #2E3137;
+  --mg-muted: #52565E;
 
   /* Borders */
-  --mg-border: rgba(0, 0, 0, 0.06);
-  --mg-border-strong: rgba(0, 0, 0, 0.12);
+  --mg-border: #DCDAD3;
+  --mg-border-strong: #C9C6BC;
 
   /* Brand & Accents */
   --mg-navy: #0B1F4D;
@@ -62,8 +62,8 @@
   --mg-shadow-card-hover: 0 14px 36px rgba(0, 0, 0, 0.09);
   --mg-shadow-shell: 0 12px 40px rgba(0, 0, 0, 0.06);
 
-  /* Typography */
-  --mg-font-heading: 'Manrope', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  /* Typography — Matched with Landing Page */
+  --mg-font-heading: 'Plus Jakarta Sans', 'Manrope', system-ui, -apple-system, sans-serif;
   --mg-font-body: 'Inter', system-ui, -apple-system, sans-serif;
 
   /* Legacy Variable Aliases (preserves existing component compatibility) */
@@ -96,9 +96,9 @@
 
 [data-theme="dark"],
 .dark {
-  /* Surfaces */
-  --mg-bg: #000000;
-  --mg-bg-gradient: #000000;
+  /* Surfaces — Matched with Landing Page Deep Industrial Charcoal */
+  --mg-bg: #121315;
+  --mg-bg-gradient: #121315;
   --mg-surface: rgba(255, 255, 255, 0.04);
   --mg-surface-secondary: rgba(255, 255, 255, 0.07);
   --mg-card: rgba(255, 255, 255, 0.05);

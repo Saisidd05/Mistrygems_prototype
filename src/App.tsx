@@ -1,12 +1,12 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { LayoutGroup } from 'framer-motion'
 import { AuthProvider, getAccountType, getDashboardPath, useAuth } from './context/AuthContext'
 import { AppDataProvider } from './context/AppDataContext'
 import { IndustryDataProvider } from './context/IndustryDataContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { ToastProvider } from './components/ui/Toast'
 import { Layout } from './components/layout/Layout'
-import { IntroSplash } from './components/layout/IntroSplash'
 import { CustomCursor } from './components/ui/CustomCursor'
 
 import { Landing } from './pages/Landing'
@@ -59,8 +59,8 @@ export default function App() {
           <ToastProvider>
             <BrowserRouter>
               <ChatNotificationProvider>
-                <IntroSplash />
                 <CustomCursor />
+                <LayoutGroup>
                 <Routes>
                 {/* Public Landing & Login */}
                 <Route path="/" element={<Landing />} />
@@ -111,6 +111,7 @@ export default function App() {
                 {/* Fallback */}
                 <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
+                </LayoutGroup>
               </ChatNotificationProvider>
             </BrowserRouter>
           </ToastProvider>

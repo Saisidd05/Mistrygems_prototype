@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   Mail, Lock, User, Building, MapPin, ArrowRight,
   Phone, Hash, Building2, Wrench, Calendar, Eye, EyeOff, Settings, Home
@@ -140,9 +141,19 @@ export default function Signup() {
         <div className="p-6 sm:p-8 flex flex-col justify-center bg-white text-[#242522]">
           {/* Brand Header */}
           <div className="flex flex-col items-center text-center mb-5">
-            <div className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#171816] p-2">
+            <motion.button
+              type="button"
+              layoutId="mg-brand-logo"
+              onClick={() => navigate('/')}
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+              title="Back to Landing Page"
+              aria-label="Go to Mistry Gems Landing Page"
+              className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#171816] p-2 cursor-pointer shadow-md ring-1 ring-[#B89347]/30 hover:ring-[#B89347]"
+            >
               <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
-            </div>
+            </motion.button>
             <h1 className="font-sora text-2xl font-bold tracking-tight text-[#242522]">
               Create {accountLabel} Account
             </h1>
