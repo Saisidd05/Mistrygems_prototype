@@ -103,109 +103,23 @@ export function Landing() {
   const [workflowIdx, setWorkflowIdx] = useState(0)
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const ytContainerRef = useRef<HTMLDivElement>(null)
-  const [videoPlaying, setVideoPlaying] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
-  // Official YouTube IFrame Player API — guaranteed infinite loop, never stops, hides player whenever not actively playing
+  // Keep native HTML5 background video playing continuously even after switching tabs
   useEffect(() => {
-    let player: any = null
-    let loopChecker: number | undefined
-    let destroyed = false
-
-    const initPlayer = () => {
-      if (destroyed || !ytContainerRef.current || !(window as any).YT?.Player) return
-      player = new (window as any).YT.Player(ytContainerRef.current, {
-        videoId: 'Lg9aROH-aig',
-        playerVars: {
-          autoplay: 1,
-          mute: 1,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          modestbranding: 1,
-          rel: 0,
-          playsinline: 1,
-          iv_load_policy: 3,
-          start: 12,
-          origin: window.location.origin,
-        },
-        events: {
-          onReady: (e: any) => {
-            e.target.mute()
-            e.target.seekTo(12, true)
-            e.target.playVideo()
-            // Check every 300ms: never stay paused, and seamlessly loop 0.8s before the end
-            loopChecker = window.setInterval(() => {
-              if (!player || typeof player.getDuration !== 'function') return
-              const state = typeof player.getPlayerState === 'function' ? player.getPlayerState() : 1
-              if (state === 2 || state === 5 || state === -1) {
-                player.mute()
-                player.playVideo()
-              }
-              const dur = player.getDuration()
-              const cur = player.getCurrentTime()
-              if (dur > 14 && cur >= dur - 0.8) {
-                player.seekTo(12, true)
-                player.playVideo()
-              }
-            }, 300)
-          },
-          onStateChange: (e: any) => {
-            const YT = (window as any).YT
-            if (!YT) return
-            if (e.data === YT.PlayerState.PLAYING) {
-              setVideoPlaying(true)
-            } else if (e.data === YT.PlayerState.ENDED) {
-              e.target.seekTo(12, true)
-              e.target.playVideo()
-            } else if (e.data === YT.PlayerState.PAUSED) {
-              e.target.playVideo()
-            }
-          },
-        },
-      })
-    }
-
-    if ((window as any).YT?.Player) {
-      initPlayer()
-    } else {
-      const prevCallback = (window as any).onYouTubeIframeAPIReady
-      ;(window as any).onYouTubeIframeAPIReady = () => {
-        if (typeof prevCallback === 'function') prevCallback()
-        initPlayer()
-      }
-      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-        const tag = document.createElement('script')
-        tag.src = 'https://www.youtube.com/iframe_api'
-        tag.async = true
-        document.head.appendChild(tag)
+    const ensurePlay = () => {
+      const v = videoRef.current
+      if (v && v.paused) {
+        v.muted = true
+        void v.play().catch(() => {})
       }
     }
-
-    const ensurePlaying = () => {
-      try {
-        if (player && typeof player.playVideo === 'function') {
-          player.mute()
-          player.playVideo()
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    document.addEventListener('visibilitychange', ensurePlaying)
-    window.addEventListener('focus', ensurePlaying)
-
+    ensurePlay()
+    document.addEventListener('visibilitychange', ensurePlay)
+    window.addEventListener('focus', ensurePlay)
     return () => {
-      destroyed = true
-      document.removeEventListener('visibilitychange', ensurePlaying)
-      window.removeEventListener('focus', ensurePlaying)
-      if (loopChecker) window.clearInterval(loopChecker)
-      try {
-        player?.destroy?.()
-      } catch {
-        // ignore
-      }
+      document.removeEventListener('visibilitychange', ensurePlay)
+      window.removeEventListener('focus', ensurePlay)
     }
   }, [])
 
@@ -268,15 +182,18 @@ export function Landing() {
       ref={rootRef}
       className="mg-editorial-landing relative min-h-screen bg-[#121315] text-[#141517] antialiased selection:bg-[#B89347] selection:text-white"
     >
-      {/* ─── FULL-PAGE FIXED INFINITE-LOOPING VIDEO BACKGROUND (YT Player API) ── */}
+      {/* ─── FULL-PAGE FIXED INFINITE-LOOPING LOCAL MP4 VIDEO BACKGROUND ── */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#121315]" aria-hidden="true">
-        <div
-          className={`pointer-events-none absolute top-1/2 left-1/2 min-w-full min-h-full w-[177.78vh] h-[56.25vw] -translate-x-1/2 -translate-y-1/2 scale-125 transition-opacity duration-500 ${
-            videoPlaying ? 'opacity-65' : 'opacity-0'
-          }`}
-        >
-          <div ref={ytContainerRef} className="h-full w-full pointer-events-none" />
-        </div>
+        <video
+          ref={videoRef}
+          src="/lathe.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          className="h-full w-full object-cover object-center opacity-70"
+        />
         <div className="absolute inset-0 bg-[#121315]/45" />
       </div>
       <style>{`
