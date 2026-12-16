@@ -105,13 +105,18 @@ export function Landing() {
   const rootRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
 
-  // Keep native HTML5 background video playing continuously even after switching tabs
+  // Keep seamless /globe-loop.mp4 playing continuously at 0.75x speed even across tab switches
   useEffect(() => {
     const ensurePlay = () => {
       const v = videoRef.current
-      if (v && v.paused) {
-        v.muted = true
-        void v.play().catch(() => {})
+      if (!v) return
+      v.muted = true
+      v.defaultPlaybackRate = 0.75
+      v.playbackRate = 0.75
+      if (v.paused) {
+        void v.play().then(() => {
+          v.playbackRate = 0.75
+        }).catch(() => {})
       }
     }
     ensurePlay()
@@ -182,19 +187,27 @@ export function Landing() {
       ref={rootRef}
       className="mg-editorial-landing relative min-h-screen bg-[#121315] text-[#141517] antialiased selection:bg-[#B89347] selection:text-white"
     >
-      {/* ─── FULL-PAGE FIXED INFINITE-LOOPING LOCAL MP4 VIDEO BACKGROUND ── */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#121315]" aria-hidden="true">
+      {/* ─── FULL-PAGE FIXED SEAMLESS 360° GLOBE LOOP BACKGROUND (/globe-loop.mp4) ── */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black" aria-hidden="true">
         <video
           ref={videoRef}
-          src="/lathe.mp4"
           autoPlay
-          muted
           loop
+          muted
           playsInline
           preload="auto"
-          className="h-full w-full object-cover object-center opacity-70"
-        />
-        <div className="absolute inset-0 bg-[#121315]/45" />
+          onLoadedMetadata={(e) => {
+            e.currentTarget.defaultPlaybackRate = 0.75
+            e.currentTarget.playbackRate = 0.75
+          }}
+          onPlay={(e) => {
+            e.currentTarget.playbackRate = 0.75
+          }}
+          className="h-full w-full object-cover object-center bg-black opacity-80"
+        >
+          <source src="/globe-loop.mp4" type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 bg-[#121315]/35" />
       </div>
       <style>{`
         .mg-editorial-landing {
@@ -829,94 +842,80 @@ export function Landing() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* Left: Larger Founder Card (Clickable → LinkedIn) */}
+            {/* Left: Larger Founder Card (Clickable → LinkedIn, Name Below Image) */}
             <div className="lg:col-span-5">
               <a
                 href="https://www.linkedin.com/in/sriprathip-srinivasan?utm_source=share_via&utm_content=profile&utm_medium=member_android"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Visit Founder LinkedIn Profile"
-                className="group relative block aspect-[0.95] overflow-hidden rounded-[22px] border border-white/20 bg-[#0D0E10] shadow-2xl transition-all duration-300 hover:border-[#99D6F2]/70 hover:-translate-y-1 cursor-pointer"
+                aria-label="Visit SRIPRATHIP S LinkedIn Profile"
+                className="group block overflow-hidden rounded-[22px] border border-white/20 bg-[#0D0E10] shadow-2xl transition-all duration-300 hover:border-[#99D6F2]/70 hover:-translate-y-1 cursor-pointer"
               >
-                <img
-                  src="/founders/founder.jpg"
-                  alt="Founder — Mistry Gems"
-                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-                <div className="absolute left-6 bottom-5 right-6 flex items-end justify-between">
+                <div className="relative aspect-[0.95] w-full overflow-hidden">
+                  <img
+                    src="/founders/founder.jpg"
+                    alt="SRIPRATHIP S — FOUNDER, Mistry Gems"
+                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="px-5 py-4 border-t border-white/10 flex items-center justify-between gap-3">
                   <div>
-                    <div className="font-display text-xl font-bold">Founder</div>
-                    <div className="text-xs opacity-80 mt-0.5">Mistry Gems</div>
+                    <div className="font-display text-lg font-bold tracking-tight">SRIPRATHIP S</div>
+                    <div className="font-mono-tabular text-xs uppercase tracking-wider opacity-85 mt-0.5">FOUNDER</div>
                   </div>
-                  <span className="rounded-full border border-white/25 bg-black/50 px-3 py-1 font-mono-tabular text-[10px] uppercase tracking-wider">
+                  <span className="rounded-full border border-white/25 bg-black/50 px-3 py-1 font-mono-tabular text-[10px] uppercase tracking-wider flex-shrink-0">
                     LinkedIn ↗
                   </span>
                 </div>
               </a>
             </div>
 
-            {/* Right: 3 Equal Co-Founder Cards Vertically Centered */}
+            {/* Right: 3 Equal Co-Founder Cards Vertically Centered (Names Below Images) */}
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
               {[
                 {
                   src: '/founders/cofounder1.jpg',
-                  label: 'Co-Founder',
+                  name: 'SANJAY K',
+                  role: 'CO-FOUNDER',
                   linkedin: 'https://www.linkedin.com/in/sanjay-k-47a32b328?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                 },
                 {
                   src: '/founders/cofounder2.jpg',
-                  label: 'Co-Founder',
+                  name: 'SAISIDDHARTH N',
+                  role: 'CO-FOUNDER',
                   linkedin: 'https://www.linkedin.com/in/sai-siddharth-nanda-gopal-n20061005?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                 },
                 {
                   src: '/founders/cofounder3.jpg',
-                  label: 'Co-Founder',
+                  name: 'RAVISANKAR S',
+                  role: 'CO-FOUNDER',
                   linkedin: 'https://www.linkedin.com/in/ravi-sankar-431a2a351?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                 },
-              ].map((person, idx) => {
-                const cardInner = (
-                  <>
+              ].map((person, idx) => (
+                <a
+                  key={idx}
+                  href={person.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Visit ${person.name} LinkedIn Profile`}
+                  className="group block overflow-hidden rounded-[20px] border border-white/15 bg-[#0D0E10] shadow-xl transition-all duration-300 hover:border-[#FFB58A]/80 hover:-translate-y-1 cursor-pointer"
+                >
+                  <div className="relative aspect-[0.95] w-full overflow-hidden">
                     <img
                       src={person.src}
-                      alt={`${person.label} ${idx + 1} — Mistry Gems`}
+                      alt={`${person.name} — ${person.role}, Mistry Gems`}
                       className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-                    <div className="absolute left-4 bottom-4 right-4 flex items-end justify-between gap-2">
-                      <div>
-                        <div className="font-display text-base font-bold">{person.label}</div>
-                        <div className="text-[11px] opacity-80 mt-0.5">Mistry Gems</div>
-                      </div>
-                      {person.linkedin && (
-                        <span className="rounded-full border border-white/25 bg-black/50 px-2.5 py-0.5 font-mono-tabular text-[9px] uppercase tracking-wider">
-                          LinkedIn ↗
-                        </span>
-                      )}
-                    </div>
-                  </>
-                )
-
-                return person.linkedin ? (
-                  <a
-                    key={idx}
-                    href={person.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Visit ${person.label} LinkedIn Profile`}
-                    className="group relative block aspect-[0.95] overflow-hidden rounded-[20px] border border-white/15 bg-[#0D0E10] shadow-xl transition-all duration-300 hover:border-[#FFB58A]/80 hover:-translate-y-1 cursor-pointer"
-                  >
-                    {cardInner}
-                  </a>
-                ) : (
-                  <div
-                    key={idx}
-                    className="group relative aspect-[0.95] overflow-hidden rounded-[20px] border border-white/15 bg-[#0D0E10] shadow-xl transition-all duration-300 hover:border-[#FFB58A]/80 hover:-translate-y-1"
-                  >
-                    {cardInner}
                   </div>
-                )
-              })}
+                  <div className="px-3.5 py-3 border-t border-white/10">
+                    <div className="font-display text-sm font-bold tracking-tight truncate">{person.name}</div>
+                    <div className="mt-1 flex items-center justify-between gap-1">
+                      <span className="font-mono-tabular text-[10px] uppercase tracking-wider opacity-85">{person.role}</span>
+                      <span className="font-mono-tabular text-[9px] opacity-80">↗</span>
+                    </div>
+                  </div>
+                </a>
+              ))}
             </div>
           </div>
         </div>
