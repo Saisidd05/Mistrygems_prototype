@@ -25,7 +25,8 @@ self.addEventListener('push', (event) => {
   }
 
   const isIncomingCall = payload.type === 'incoming-call'
-  const title = payload.title || (isIncomingCall ? 'Incoming Call' : 'Mistry Gems')
+  const purposeLabel = payload.purpose || (isIncomingCall ? 'Incoming Call' : payload.type === 'chat' ? 'Chat Message' : 'Update')
+  const title = payload.title || `Mistry Gems · ${purposeLabel}`
   const options = {
     body: payload.body || (isIncomingCall ? 'Someone is calling you on Mistry Gems' : 'New notification'),
     icon: '/logo-icon.png',
