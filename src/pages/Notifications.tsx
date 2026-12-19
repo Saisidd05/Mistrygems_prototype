@@ -8,6 +8,7 @@ import { useToast } from '../components/ui/Toast'
 export function Notifications() {
   const { notifications, markNotificationRead, markAllRead, deleteNotification } = useAppData()
   const { showToast } = useToast()
+  const unreadNotifications = notifications.filter(n => !n.read)
 
   const handleMarkAll = () => {
     markAllRead()
@@ -32,12 +33,12 @@ export function Notifications() {
       </div>
 
       <div className="space-y-3">
-        {notifications.length === 0 ? (
+        {unreadNotifications.length === 0 ? (
           <GlassCard className="p-8 text-center text-glass-dim">
-            No notifications available.
+            No unread notifications.
           </GlassCard>
         ) : (
-          notifications.map(n => (
+          unreadNotifications.map(n => (
             <GlassCard key={n.id} className={`p-4 flex items-start gap-4 ${!n.read ? 'border-accent/40 bg-white/5' : ''}`}>
               <div className="mt-1">
                 {n.type === 'success' && <CheckCircle2 size={18} className="text-emerald-400" />}

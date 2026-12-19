@@ -31,6 +31,7 @@ import { IndustryQuotations } from './pages/industry/IndustryQuotations'
 import { PurchaseHistory } from './pages/industry/PurchaseHistory'
 import { WorkshopAccountSettings, IndustryAccountSettings } from './pages/AccountSettings'
 import { ChatNotificationProvider } from './context/ChatNotificationContext'
+import { CallProvider } from './context/CallContext'
 
 function RoleProtectedRoute({ accountType, children }: { accountType: 'workshop' | 'industry'; children: React.ReactNode }) {
   const { isAuthenticated, user, isSessionReady } = useAuth()
@@ -59,6 +60,7 @@ export default function App() {
           <ToastProvider>
             <BrowserRouter>
               <ChatNotificationProvider>
+                <CallProvider>
                 <CustomCursor />
                 <LayoutGroup>
                 <Routes>
@@ -112,6 +114,7 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
                 </LayoutGroup>
+                </CallProvider>
               </ChatNotificationProvider>
             </BrowserRouter>
           </ToastProvider>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '../components/ui/Toast'
 import { useSearchParams } from 'react-router-dom'
 import { useChatNotificationCenter } from '../context/ChatNotificationContext'
+import { useCall } from '../context/CallContext'
 import { ChatTemplate, type ChatContactItem } from '../components/ui/chat-template'
 
 interface Thread {
@@ -45,6 +46,7 @@ export function WorkshopChats() {
   const { showToast } = useToast()
   const [activeThread, setActiveThread] = useState<Thread | null>(null)
   const { setViewingConversation, playNotificationSound, triggerNotification } = useChatNotificationCenter()
+  const { startCall } = useCall()
   const lastMsgCountRef = useRef<number>(0)
   const [threads, setThreads] = useState<Thread[]>([])
   const [loadingThreads, setLoadingThreads] = useState(true)
@@ -270,6 +272,16 @@ export function WorkshopChats() {
       bottomRef={bottomRef}
       onScrollMessages={checkNearBottom}
       emptyContactsText="No industry conversations yet."
+      onAudioCall={
+        activeThread
+          ? () => startCall({ peerId: activeThread.customerId, peerName: activeThread.customerName, callType: 'audio' })
+          : undefined
+      }
+      onVideoCall={
+        activeThread
+          ? () => startCall({ peerId: activeThread.customerId, peerName: activeThread.customerName, callType: 'video' })
+          : undefined
+      }
     />
   )
 }

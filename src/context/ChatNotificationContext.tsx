@@ -40,6 +40,7 @@ interface ChatNotificationContextValue {
   threads: ChatThreadNotification[]
   unreadCount: number
   openChat: (thread: ChatThreadNotification) => void
+  markThreadRead: (threadId: string) => void
   setViewingConversation: (id: string | null) => void
   soundEnabled: boolean
   toggleSound: () => void
@@ -133,38 +134,120 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
   const seenAppNotificationIds = useRef<Set<string>>(new Set())
   const appNotificationsInitialized = useRef(false)
   const viewingConversation = useRef<string | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const isIndustry = getAccountType(user) === 'industry'
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const audioBufferRef = useRef<AudioBuffer | null>(null)
+  const rawAudioBytesRef = useRef<ArrayBuffer | null>(null)
+  const pendingSoundRef = useRef(false)
+  const soundEnabledRef = useRef(soundEnabled)
+  soundEnabledRef.current = soundEnabled
+  const isIndustry = getAccountType(user) === 'industry' || location.pathname.startsWith('/industry')
 
-  // Preload & unlock custom /notification-sound.mp3 on first user interaction
+  const ensureAudioContext = useCallback((): AudioContext | null => {
+    if (typeof window === 'undefined') return null
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return null
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioCtx()
+    }
+    return audioCtxRef.current
+  }, [])
+
+  const decodeLoadedBuffer = useCallback(async (ctx: AudioContext) => {
+    if (audioBufferRef.current || !rawAudioBytesRef.current) return
+    try {
+      // Slice a copy because decodeAudioData detaches the ArrayBuffer
+      const copy = rawAudioBytesRef.current.slice(0)
+      audioBufferRef.current = await ctx.decodeAudioData(copy)
+    } catch {
+      // Will fall back to HTMLAudioElement
+    }
+  }, [])
+
+  const playSoundNow = useCallback(() => {
+    try {
+      const ctx = ensureAudioContext()
+      if (ctx) {
+        if (ctx.state === 'suspended') {
+          void ctx.resume().catch(() => {})
+        }
+        if (ctx.state === 'running' && audioBufferRef.current) {
+          const source = ctx.createBufferSource()
+          const gain = ctx.createGain()
+          gain.gain.value = 0.9
+          source.buffer = audioBufferRef.current
+          source.connect(gain)
+          gain.connect(ctx.destination)
+          source.start(0)
+          pendingSoundRef.current = false
+          return
+        }
+        if (ctx.state === 'running' && rawAudioBytesRef.current && !audioBufferRef.current) {
+          void decodeLoadedBuffer(ctx).then(() => {
+            if (!soundEnabledRef.current || !audioBufferRef.current) return
+            const source = ctx.createBufferSource()
+            const gain = ctx.createGain()
+            gain.gain.value = 0.9
+            source.buffer = audioBufferRef.current
+            source.connect(gain)
+            gain.connect(ctx.destination)
+            source.start(0)
+            pendingSoundRef.current = false
+          })
+          return
+        }
+      }
+
+      // Fallback to a fresh HTMLAudioElement (never paused by unlock handlers)
+      const audio = new Audio('/notification-sound.mp3')
+      audio.volume = 0.9
+      void audio.play().then(() => {
+        pendingSoundRef.current = false
+      }).catch(() => {
+        // Blocked by browser autoplay before first gesture — play on next interaction
+        pendingSoundRef.current = true
+      })
+    } catch {
+      pendingSoundRef.current = true
+    }
+  }, [ensureAudioContext, decodeLoadedBuffer])
+
+  // Preload /notification-sound.mp3 and unlock Web Audio on user interaction
   useEffect(() => {
-    const audio = new Audio('/notification-sound.mp3')
-    audio.preload = 'auto'
-    audio.volume = 0.85
-    audioRef.current = audio
+    let active = true
+    void fetch('/notification-sound.mp3')
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(bytes => {
+        if (!active || !bytes) return
+        rawAudioBytesRef.current = bytes
+        const ctx = ensureAudioContext()
+        if (ctx) void decodeLoadedBuffer(ctx)
+      })
+      .catch(() => {})
 
     const unlock = () => {
-      if (!audioRef.current) return
-      const a = audioRef.current
-      a.muted = true
-      void a.play().then(() => {
-        a.pause()
-        a.currentTime = 0
-        a.muted = false
-      }).catch(() => {
-        a.muted = false
-      })
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
+      const ctx = ensureAudioContext()
+      if (ctx && ctx.state === 'suspended') {
+        void ctx.resume().then(async () => {
+          await decodeLoadedBuffer(ctx)
+          if (pendingSoundRef.current && soundEnabledRef.current) {
+            playSoundNow()
+          }
+        }).catch(() => {})
+      } else if (pendingSoundRef.current && soundEnabledRef.current) {
+        playSoundNow()
+      }
     }
 
     window.addEventListener('pointerdown', unlock, { passive: true })
     window.addEventListener('keydown', unlock, { passive: true })
+    window.addEventListener('touchstart', unlock, { passive: true })
     return () => {
+      active = false
       window.removeEventListener('pointerdown', unlock)
       window.removeEventListener('keydown', unlock)
+      window.removeEventListener('touchstart', unlock)
     }
-  }, [])
+  }, [ensureAudioContext, decodeLoadedBuffer, playSoundNow])
 
   // Request browser notification permission automatically once authenticated (if not yet decided)
   useEffect(() => {
@@ -201,26 +284,30 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
   }, [])
 
   const playNotificationSound = useCallback(() => {
-    if (!soundEnabled) return
-    try {
-      const base = audioRef.current ?? new Audio('/notification-sound.mp3')
-      // Clone if already playing so rapid back-to-back alerts don't get cut off
-      const audio = !base.paused && base.currentTime > 0
-        ? new Audio('/notification-sound.mp3')
-        : base
-      audio.muted = false
-      audio.volume = 0.85
-      audio.currentTime = 0
-      void audio.play().catch(() => {})
-    } catch {
-      // sound playback is best-effort
-    }
-  }, [soundEnabled])
+    if (!soundEnabledRef.current) return
+    playSoundNow()
+  }, [playSoundNow])
+
+  const markThreadRead = useCallback((threadId: string) => {
+    previousUnread.current[threadId] = 0
+    setThreads(current => current.map(item => item.id === threadId ? { ...item, unread: 0 } : item))
+    setPopups(current => current.filter(item => item.id !== `chat-${threadId}`))
+    const token = getToken()
+    if (!token) return
+    const query = isIndustry
+      ? `workshopId=${encodeURIComponent(threadId)}`
+      : `customerId=${encodeURIComponent(threadId)}`
+    void fetch(`/api/chat?${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => {})
+  }, [isIndustry])
 
   const openChat = useCallback((thread: ChatThreadNotification) => {
     const path = isIndustry
       ? `/industry/chats?workshopId=${encodeURIComponent(thread.id)}&workshopName=${encodeURIComponent(thread.name)}`
       : `/workshop/chats?customerId=${encodeURIComponent(thread.id)}&customerName=${encodeURIComponent(thread.name)}`
+    previousUnread.current[thread.id] = 0
+    setThreads(current => current.map(item => item.id === thread.id ? { ...item, unread: 0 } : item))
     setPopups(current => current.filter(item => item.id !== `chat-${thread.id}`))
     navigate(path)
   }, [isIndustry, navigate])
@@ -262,21 +349,14 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
   const toggleSound = useCallback(() => {
     setSoundEnabled(current => {
       const next = !current
+      soundEnabledRef.current = next
       localStorage.setItem('mistry-chat-sound', next ? 'on' : 'off')
       if (next) {
-        try {
-          const audio = audioRef.current ?? new Audio('/notification-sound.mp3')
-          audio.muted = false
-          audio.volume = 0.85
-          audio.currentTime = 0
-          void audio.play().catch(() => {})
-        } catch {
-          // ignore
-        }
+        playSoundNow()
       }
       return next
     })
-  }, [])
+  }, [playSoundNow])
 
   useEffect(() => {
     initialized.current = false
@@ -428,6 +508,7 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
       threads,
       unreadCount: threads.reduce((total, thread) => total + thread.unread, 0),
       openChat,
+      markThreadRead,
       setViewingConversation,
       soundEnabled,
       toggleSound,
@@ -439,6 +520,7 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
     [
       threads,
       openChat,
+      markThreadRead,
       setViewingConversation,
       soundEnabled,
       toggleSound,

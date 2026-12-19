@@ -49,7 +49,16 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     const saved = await database.create('customers', { ...value, id: id('CUST') })
     setCustomers(current => [...current, saved])
   }, []); const updateCustomer = useCallback((recordId: string, value: Partial<Customer>) => update('customers', recordId, value, setCustomers), []); const deleteCustomer = useCallback((recordId: string) => remove('customers', recordId, setCustomers), [])
-  const markNotificationRead = useCallback((recordId: string) => update('notifications', recordId, { read: true }, setNotifications), []); const markAllRead = useCallback(() => notifications.filter(item => !item.read).forEach(item => update('notifications', item.id, { read: true }, setNotifications)), [notifications]); const deleteNotification = useCallback((recordId: string) => remove('notifications', recordId, setNotifications), [])
+  const markNotificationRead = useCallback((recordId: string) => {
+    setNotifications(current => current.map(item => item.id === recordId ? { ...item, read: true } : item))
+    update('notifications', recordId, { read: true }, setNotifications)
+  }, [])
+  const markAllRead = useCallback(() => {
+    const unreadItems = notifications.filter(item => !item.read)
+    setNotifications(current => current.map(item => ({ ...item, read: true })))
+    unreadItems.forEach(item => update('notifications', item.id, { read: true }, setNotifications))
+  }, [notifications])
+  const deleteNotification = useCallback((recordId: string) => remove('notifications', recordId, setNotifications), [])
   const addInvoice = useCallback((value: Omit<Invoice, 'id' | 'createdAt'>) => create('invoices', { ...value, id: id('INV'), createdAt: new Date().toISOString() }, setInvoices), [])
   const updateInvoice = useCallback(async (recordId: string, value: Partial<Invoice>) => {
     const saved = await database.update<Invoice>('invoices', recordId, value)

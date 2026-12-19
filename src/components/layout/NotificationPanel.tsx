@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react'
-import { Bell, BellRing, CheckCheck, X } from 'lucide-react'
+import { Bell, BellRing, CheckCheck, MessageCircle, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { getAccountType, useAuth } from '../../context/AuthContext'
 import { useAppData } from '../../context/AppDataContext'
 import { ChatSoundButton, useChatNotificationCenter } from '../../context/ChatNotificationContext'
 
@@ -9,15 +11,21 @@ interface Props {
 
 export function NotificationPanel({ onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
   const { notifications, markNotificationRead } = useAppData()
   const {
     threads,
     openChat,
+    markThreadRead,
     notificationPermission,
     requestNotificationPermission,
     triggerNotification,
   } = useChatNotificationCenter()
+  const isIndustry = getAccountType(user) === 'industry' || location.pathname.startsWith('/industry')
   const chatNotifications = threads.filter(thread => thread.unread > 0)
+  const unreadNotifications = notifications.filter(notification => !notification.read)
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
@@ -44,6 +52,17 @@ export function NotificationPanel({ onClose }: Props) {
       message: 'Pop-up notifications and your custom sound are working.',
       tag: `mistry-test-${Date.now()}`,
     })
+  }
+
+  const handleNotificationClick = (notification: (typeof unreadNotifications)[number]) => {
+    const isChatAlert =
+      /chat|message/i.test(notification.title) ||
+      /chat|message/i.test(notification.channel || '')
+    markNotificationRead(notification.id)
+    if (isChatAlert) {
+      navigate(isIndustry ? '/industry/chats' : '/workshop/chats')
+      onClose()
+    }
   }
 
   return (
@@ -88,36 +107,87 @@ export function NotificationPanel({ onClose }: Props) {
       )}
 
       <div className="max-h-80 overflow-y-auto">
-        {notifications.length === 0 && chatNotifications.length === 0 ? (
+        {unreadNotifications.length === 0 && chatNotifications.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-[#5C5753]">
             <Bell size={28} className="opacity-40" />
             <p className="text-xs">No new notifications</p>
           </div>
         ) : <>
           {chatNotifications.map(thread => (
-            <button key={`chat-${thread.id}`} type="button" onClick={() => { openChat(thread); onClose() }} className="block w-full border-b border-[#323232]/10 bg-[#DDD0C8]/60 px-4 py-3 text-left transition-colors hover:bg-[#323232]/5">
-              <div className="flex items-start justify-between gap-3"><p className="text-xs font-semibold text-[#323232]">New message from {thread.name}</p><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#323232]" aria-label="Unread" /></div>
+            <div
+              key={`chat-${thread.id}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => { openChat(thread); onClose() }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  openChat(thread)
+                  onClose()
+                }
+              }}
+              className="block w-full cursor-pointer border-b border-[#323232]/10 bg-[#DDD0C8]/60 px-4 py-3 text-left transition-colors hover:bg-[#323232]/5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#323232]">
+                  <MessageCircle size={12} className="shrink-0" />
+                  <span>New message from {thread.name}</span>
+                </p>
+                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#323232]" aria-label="Unread" />
+              </div>
               <p className="mt-1 truncate text-[11px] text-[#5C5753]">{thread.lastMessage}</p>
-              <div className="mt-2 text-[10px] text-[#5C5753]">Open chat · {thread.unread} unread</div>
-            </button>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-[#5C5753]">
+                <span className="font-semibold text-[#323232] underline underline-offset-2">
+                  Open chat · {thread.unread} unread
+                </span>
+                <button
+                  type="button"
+                  onClick={event => {
+                    event.stopPropagation()
+                    markThreadRead(thread.id)
+                  }}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-[#5C5753] transition-colors hover:bg-[#323232]/10 hover:text-[#323232]"
+                >
+                  <CheckCheck size={12} />
+                  <span>Mark as read</span>
+                </button>
+              </div>
+            </div>
           ))}
-          {notifications.map(notification => (
-          <button
-            key={notification.id}
-            type="button"
-            onClick={() => { if (!notification.read) markNotificationRead(notification.id) }}
-            className={`block w-full border-b border-[#323232]/10 px-4 py-3 text-left transition-colors last:border-none hover:bg-[#323232]/5 ${notification.read ? '' : 'bg-[#DDD0C8]/60'}`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-xs font-semibold text-[#323232]">{notification.title}</p>
-              {!notification.read && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#323232]" aria-label="Unread" />}
+          {unreadNotifications.map(notification => (
+            <div
+              key={notification.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleNotificationClick(notification)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  handleNotificationClick(notification)
+                }
+              }}
+              className="block w-full cursor-pointer border-b border-[#323232]/10 bg-[#DDD0C8]/60 px-4 py-3 text-left transition-colors last:border-none hover:bg-[#323232]/5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-xs font-semibold text-[#323232]">{notification.title}</p>
+                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#323232]" aria-label="Unread" />
+              </div>
+              <p className="mt-1 text-[11px] text-[#5C5753]">{notification.message}</p>
+              <div className="mt-2 flex items-center gap-2 text-[10px] text-[#5C5753]">
+                <button
+                  type="button"
+                  onClick={event => {
+                    event.stopPropagation()
+                    markNotificationRead(notification.id)
+                  }}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-[#323232] transition-colors hover:bg-[#323232]/10"
+                >
+                  <CheckCheck size={12} />
+                  <span>Mark as read</span>
+                </button>
+                <span>· {notification.time}</span>
+              </div>
             </div>
-            <p className="mt-1 text-[11px] text-[#5C5753]">{notification.message}</p>
-            <div className="mt-2 flex items-center gap-1 text-[10px] text-[#5C5753]">
-              {!notification.read && <CheckCheck size={12} />}
-              <span>{notification.read ? 'Read' : 'Mark as read'} · {notification.time}</span>
-            </div>
-          </button>
           ))}
         </>}
       </div>

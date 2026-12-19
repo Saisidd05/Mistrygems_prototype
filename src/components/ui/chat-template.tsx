@@ -54,6 +54,8 @@ export interface ChatTemplateProps {
   bottomRef: React.RefObject<HTMLDivElement>
   onScrollMessages?: () => void
   emptyContactsText?: string
+  onAudioCall?: () => void
+  onVideoCall?: () => void
 }
 
 function getInitials(name: string) {
@@ -90,6 +92,8 @@ export function ChatTemplate({
   bottomRef,
   onScrollMessages,
   emptyContactsText = "No conversations yet.",
+  onAudioCall,
+  onVideoCall,
 }: ChatTemplateProps) {
   const [searchQuery, setSearchQuery] = useState("")
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -327,14 +331,20 @@ export function ChatTemplate({
                   <button
                     type="button"
                     aria-label="Voice call"
-                    className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:bg-white/15 transition-colors"
+                    title="Audio call"
+                    onClick={onAudioCall}
+                    disabled={!onAudioCall}
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:bg-white/15 hover:text-emerald-300 transition-colors disabled:opacity-40"
                   >
                     <Phone size={16} />
                   </button>
                   <button
                     type="button"
                     aria-label="Video call"
-                    className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:bg-white/15 transition-colors"
+                    title="Video call"
+                    onClick={onVideoCall}
+                    disabled={!onVideoCall}
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 hover:bg-white/15 hover:text-sky-300 transition-colors disabled:opacity-40"
                   >
                     <Video size={16} />
                   </button>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '../../components/ui/Toast'
 import { useSearchParams } from 'react-router-dom'
 import { useChatNotificationCenter } from '../../context/ChatNotificationContext'
+import { useCall } from '../../context/CallContext'
 import { ChatTemplate, type ChatContactItem } from '../../components/ui/chat-template'
 
 interface Workshop {
@@ -52,6 +53,7 @@ export function IndustryChats() {
   const [searchParams] = useSearchParams()
   const [activeWorkshop, setActiveWorkshop] = useState<Workshop | null>(null)
   const { setViewingConversation, threads: notificationThreads, playNotificationSound, triggerNotification } = useChatNotificationCenter()
+  const { startCall } = useCall()
   const lastMsgCountRef = useRef<number>(0)
 
   const [workshops, setWorkshops] = useState<Workshop[]>([])
@@ -296,6 +298,16 @@ export function IndustryChats() {
       bottomRef={bottomRef}
       onScrollMessages={checkNearBottom}
       emptyContactsText="No workshops available to chat with yet."
+      onAudioCall={
+        activeWorkshop
+          ? () => startCall({ peerId: activeWorkshop.id, peerName: activeWorkshop.name, callType: 'audio' })
+          : undefined
+      }
+      onVideoCall={
+        activeWorkshop
+          ? () => startCall({ peerId: activeWorkshop.id, peerName: activeWorkshop.name, callType: 'video' })
+          : undefined
+      }
     />
   )
 }
