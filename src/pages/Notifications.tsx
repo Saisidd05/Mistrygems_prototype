@@ -1,9 +1,10 @@
 import React from 'react'
-import { Bell, CheckCheck, Trash2, ShieldAlert, Info, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { CalendarClock, CheckCheck, Trash2, ShieldAlert, Info, CheckCircle2, AlertTriangle, Wrench } from 'lucide-react'
 import { useAppData } from '../context/AppDataContext'
 import { GlassCard } from '../components/ui/GlassCard'
 import { GlowButton } from '../components/ui/GlowButton'
 import { useToast } from '../components/ui/Toast'
+import { inferNotificationPurpose } from '../context/ChatNotificationContext'
 
 export function Notifications() {
   const { notifications, markNotificationRead, markAllRead, deleteNotification } = useAppData()
@@ -25,7 +26,7 @@ export function Notifications() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Notifications Feed</h1>
-          <p className="page-subtitle">Real-time alerts, job stage transitions, and multi-channel system updates.</p>
+          <p className="page-subtitle">Branded Mistry Gems alerts for job processes, delivery schedules, quotations, billing, and chats.</p>
         </div>
         <GlowButton variant="outline" size="sm" icon={<CheckCheck size={16} />} onClick={handleMarkAll}>
           Mark All Read
@@ -38,40 +39,61 @@ export function Notifications() {
             No unread notifications.
           </GlassCard>
         ) : (
-          unreadNotifications.map(n => (
-            <GlassCard key={n.id} className={`p-4 flex items-start gap-4 ${!n.read ? 'border-accent/40 bg-white/5' : ''}`}>
-              <div className="mt-1">
-                {n.type === 'success' && <CheckCircle2 size={18} className="text-emerald-400" />}
-                {n.type === 'warning' && <AlertTriangle size={18} className="text-amber-400" />}
-                {n.type === 'error' && <ShieldAlert size={18} className="text-red-400" />}
-                {n.type === 'info' && <Info size={18} className="text-[#323232]" />}
-              </div>
-
-              <div className="flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold text-highlight">{n.title}</h4>
-                  <span className="text-[10px] text-glass-dim">{n.time}</span>
+          unreadNotifications.map(n => {
+            const purpose = n.purpose || inferNotificationPurpose(n.title, n.message)
+            return (
+              <GlassCard key={n.id} className="p-4 flex items-start gap-4 border-accent/40 bg-white/5">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
+                  <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
                 </div>
-                <p className="text-xs text-glass mt-1">{n.message}</p>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-[9px] uppercase px-2 py-0.5 rounded bg-white/5 text-glass-dim font-mono border border-glass/10">
-                    {n.channel}
-                  </span>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-1">
-                {!n.read && (
-                  <button onClick={() => markNotificationRead(n.id)} className="p-1 hover:bg-white/10 rounded text-glass-dim hover:text-accent" title="Mark read">
-                    <CheckCheck size={14} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-extrabold text-highlight">Mistry Gems</span>
+                      <span className="rounded-full bg-sky-500/20 border border-sky-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                        {purpose}
+                      </span>
+                      {n.type === 'success' && <CheckCircle2 size={14} className="text-emerald-400" />}
+                      {n.type === 'warning' && <AlertTriangle size={14} className="text-amber-400" />}
+                      {n.type === 'error' && <ShieldAlert size={14} className="text-red-400" />}
+                      {n.type === 'info' && <Info size={14} className="text-sky-400" />}
+                    </div>
+                    <span className="text-[10px] text-glass-dim">{n.time}</span>
+                  </div>
+
+                  <h4 className="mt-1.5 text-xs font-bold text-highlight">{n.title}</h4>
+                  <p className="text-xs text-glass mt-1">{n.message}</p>
+
+                  {(n.processStage || n.deliveryDate) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {n.processStage && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-highlight">
+                          <Wrench size={11} />
+                          <span>Process: {n.processStage}</span>
+                        </span>
+                      )}
+                      {n.deliveryDate && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          <CalendarClock size={11} />
+                          <span>Delivery: {n.deliveryDate}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button onClick={() => markNotificationRead(n.id)} className="p-1.5 hover:bg-white/10 rounded text-glass-dim hover:text-accent" title="Mark as read">
+                    <CheckCheck size={15} />
                   </button>
-                )}
-                <button onClick={() => handleDelete(n.id)} className="p-1 hover:bg-white/10 rounded text-glass-dim hover:text-red-400" title="Delete">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            </GlassCard>
-          ))
+                  <button onClick={() => handleDelete(n.id)} className="p-1.5 hover:bg-white/10 rounded text-glass-dim hover:text-red-400" title="Delete">
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </GlassCard>
+            )
+          })
         )}
       </div>
     </div>

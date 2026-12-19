@@ -129,11 +129,12 @@ export default async function handler(req, res) {
         const callUrl = `${targetChatBase}?incomingCall=${encodeURIComponent(doc.callId)}`
         void sendPushToUser(doc.calleeId, {
           type: 'incoming-call',
+          purpose: 'Incoming Call',
           callId: doc.callId,
           callType: doc.callType,
           callerName: doc.callerName,
-          title: `Incoming ${doc.callType === 'video' ? 'Video' : 'Voice'} Call`,
-          body: `${doc.callerName} is calling you on Mistry Gems`,
+          title: `Mistry Gems · Incoming ${doc.callType === 'video' ? 'Video' : 'Voice'} Call`,
+          body: `${doc.callerName} is calling you`,
           tag: `call-${doc.callId}`,
           url: callUrl,
         })

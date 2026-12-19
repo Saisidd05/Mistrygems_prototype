@@ -1,5 +1,8 @@
-import webpush from 'web-push'
+import { createRequire } from 'module'
 import { getDatabase } from './mongodb.js'
+
+const require = createRequire(import.meta.url)
+const webpush = require('web-push')
 
 let cachedKeys = null
 

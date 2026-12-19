@@ -40,8 +40,40 @@ export function IndustryDataProvider({ children }: { children: React.ReactNode }
     } catch (error) { console.error(error); setRequirements([]) } finally { setLoading(false) }
   }, [])
   useEffect(() => { if (isAuthenticated && getAccountType(user) === 'industry') void refresh(); else setRequirements([]) }, [isAuthenticated, user, refresh])
-  const createRequirement = useCallback(async (value: Omit<IndustryRequirement, 'id' | 'createdAt' | 'status' | 'quotationsReceived'>) => { const created = await api<IndustryRequirement>('industryRequirements', { method: 'POST', body: JSON.stringify({ document: { ...value, id: makeId(), status: 'Open', quotationsReceived: 0 } }) }); setRequirements(current => [created, ...current]) }, [])
-  const updateRequirement = useCallback(async (id: string, value: Partial<IndustryRequirement>) => { const updated = await api<IndustryRequirement>('industryRequirements', { method: 'PUT', body: JSON.stringify({ id, updates: value }) }); setRequirements(current => current.map(item => item.id === id ? updated : item)) }, [])
+  const createRequirement = useCallback(async (value: Omit<IndustryRequirement, 'id' | 'createdAt' | 'status' | 'quotationsReceived'>) => {
+    const created = await api<IndustryRequirement>('industryRequirements', { method: 'POST', body: JSON.stringify({ document: { ...value, id: makeId(), status: 'Open', quotationsReceived: 0 } }) })
+    setRequirements(current => [created, ...current])
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('mistry-branded-notification', {
+        detail: {
+          purpose: 'Job Process',
+          title: `Requirement Posted — ${created.jobTitle}`,
+          message: `${created.quantity} ${created.unit} · ${created.manufacturingProcess} (${created.deliveryLocation}).`,
+          processStage: created.status,
+          deliveryDate: created.deliveryDate || undefined,
+          route: '/industry/requirements',
+          actionLabel: 'Track Requirement →',
+        },
+      }))
+    }
+  }, [])
+  const updateRequirement = useCallback(async (id: string, value: Partial<IndustryRequirement>) => {
+    const updated = await api<IndustryRequirement>('industryRequirements', { method: 'PUT', body: JSON.stringify({ id, updates: value }) })
+    setRequirements(current => current.map(item => item.id === id ? updated : item))
+    if (typeof window !== 'undefined' && (value.status || value.deliveryDate)) {
+      window.dispatchEvent(new CustomEvent('mistry-branded-notification', {
+        detail: {
+          purpose: value.deliveryDate && !value.status ? 'Delivery Update' : 'Job Process',
+          title: `Requirement Updated — ${updated.jobTitle}`,
+          message: `Current stage: ${updated.status}${updated.deliveryDate ? ` · Expected delivery: ${updated.deliveryDate}` : ''}.`,
+          processStage: updated.status,
+          deliveryDate: updated.deliveryDate || undefined,
+          route: '/industry/requirements',
+          actionLabel: 'View Status →',
+        },
+      }))
+    }
+  }, [])
   const deleteRequirement = useCallback(async (id: string) => { const saved = sessionStorage.getItem('mistry-auth'); const token = saved ? JSON.parse(saved)?.token : ''; const response = await fetch(`/api/industry-data?collection=requirements&id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }); if (!response.ok) throw new Error('Unable to delete requirement.'); setRequirements(current => current.filter(item => item.id !== id)) }, [])
   return <IndustryDataContext.Provider value={{ requirements, loading, createRequirement, updateRequirement, deleteRequirement }}>{children}</IndustryDataContext.Provider>
 }

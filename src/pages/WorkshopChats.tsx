@@ -24,8 +24,12 @@ interface ChatMessage {
 }
 
 function getToken() {
-  const saved = sessionStorage.getItem('mistry-auth')
-  return saved ? (JSON.parse(saved)?.token ?? '') : ''
+  try {
+    const saved = sessionStorage.getItem('mistry-auth') ?? localStorage.getItem('mistry-auth')
+    return saved ? (JSON.parse(saved)?.token ?? '') : ''
+  } catch {
+    return ''
+  }
 }
 
 function authHeaders() {

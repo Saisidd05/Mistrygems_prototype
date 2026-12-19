@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken'
 import nodemailer from 'nodemailer'
 import { getDatabase, getIndustryDatabase } from '../db/mongodb.js'
+import { sendPushToUser } from '../db/pushHelper.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'mistry-gems-local-secret-key-12345'
 
@@ -307,15 +308,29 @@ export default async function handler(req, res) {
     }
 
     const users = workshopDb.collection('users')
+    const deliveryDateStr = requirement?.deliveryDate || ''
     const notification = {
       id: `NOT-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-      title: `Quotation ${status}`,
-      message: `${existing.industryCompanyName} ${status.toLowerCase()} your quotation for ${existing.requirementTitle}.`,
+      purpose: status === 'Accepted' ? 'Delivery Update' : 'Quotation',
+      title: `Quotation ${status} — ${existing.requirementTitle}`,
+      message: `${existing.industryCompanyName} ${status.toLowerCase()} your quotation for ${existing.requirementTitle}${deliveryDateStr ? ` · Target delivery: ${deliveryDateStr}` : ''}.`,
+      processStage: status === 'Accepted' ? 'In Production' : status,
+      deliveryDate: deliveryDateStr || undefined,
+      route: '/workshop/quotations',
       type: status === 'Accepted' ? 'success' : 'warning', time: new Date().toISOString(), read: false,
       group: 'Today', channel: 'in-app', quotationId: existing.id,
       ownerId: existing.workshopId, createdAt: new Date().toISOString(),
     }
     await workshopDb.collection('notifications').insertOne(notification)
+
+    void sendPushToUser(existing.workshopId, {
+      type: 'alert',
+      purpose: notification.purpose,
+      title: `Mistry Gems · ${notification.purpose}`,
+      body: `${notification.title}: ${notification.message}`,
+      tag: `quote-${existing.id}`,
+      url: '/workshop/quotations',
+    })
     if (status === 'Accepted') {
       const customer = {
         id: `CUST-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,

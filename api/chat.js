@@ -251,8 +251,9 @@ export default async function handler(req, res) {
         // Background push notification to industry customer
         void sendPushToUser(newMessage.receiverId, {
           type: 'chat',
-          title: `New message from ${newMessage.senderName}`,
-          body: newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message'),
+          purpose: 'Chat Message',
+          title: `Mistry Gems · Chat Message`,
+          body: `${newMessage.senderName}: ${newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message')}`,
           tag: `chat-${user.id}`,
           url: `/industry/chats?workshopId=${encodeURIComponent(user.id)}&workshopName=${encodeURIComponent(newMessage.senderName)}`,
         })
@@ -284,8 +285,9 @@ export default async function handler(req, res) {
       // Background push notification to workshop
       void sendPushToUser(newMessage.workshopId, {
         type: 'chat',
-        title: `New message from ${newMessage.senderName}`,
-        body: newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message'),
+        purpose: 'Chat Message',
+        title: `Mistry Gems · Chat Message`,
+        body: `${newMessage.senderName}: ${newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message')}`,
         tag: `chat-${user.id}`,
         url: `/workshop/chats?customerId=${encodeURIComponent(user.id)}&customerName=${encodeURIComponent(newMessage.senderName)}`,
       })

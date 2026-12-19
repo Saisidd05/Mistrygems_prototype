@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, BellRing, MessageCircle, Volume2, VolumeX, X } from 'lucide-react'
+import { CalendarClock, MessageCircle, Volume2, VolumeX, Wrench, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getAccountType, useAuth } from './AuthContext'
 import { useAppData } from './AppDataContext'
+import type { NotificationPurpose } from '../lib/data'
 
 export interface ChatThreadNotification {
   id: string
@@ -16,8 +17,11 @@ export interface ChatThreadNotification {
 export interface NotificationPopupItem {
   id: string
   kind: 'chat' | 'alert'
+  purpose: NotificationPurpose
   title: string
   message: string
+  processStage?: string
+  deliveryDate?: string
   timestamp: string
   unread?: number
   actionLabel?: string
@@ -27,13 +31,49 @@ export interface NotificationPopupItem {
 
 export interface TriggerNotificationOptions {
   id?: string
+  purpose?: NotificationPurpose
   title: string
   message: string
+  processStage?: string
+  deliveryDate?: string
   route?: string
   actionLabel?: string
   tag?: string
   playSound?: boolean
   showBrowserPopup?: boolean
+}
+
+export function inferNotificationPurpose(title: string, message = ''): NotificationPurpose {
+  const hay = `${title} ${message}`.toLowerCase()
+  if (/deliver|dispatch|due|deadline|eta|ship/.test(hay)) return 'Delivery Update'
+  if (/job|process|production|stage|quality|machin|lathe/.test(hay)) return 'Job Process'
+  if (/quot|rfq|bid|estimate/.test(hay)) return 'Quotation'
+  if (/invoice|bill|payment|paid|overdue/.test(hay)) return 'Invoice & Billing'
+  if (/stock|inventory|material|reorder/.test(hay)) return 'Inventory Alert'
+  if (/call/.test(hay)) return 'Incoming Call'
+  if (/chat|message/.test(hay)) return 'Chat Message'
+  return 'System Alert'
+}
+
+export function getPurposeBadgeClass(purpose: NotificationPurpose): string {
+  switch (purpose) {
+    case 'Job Process':
+      return 'bg-sky-500/20 text-sky-200 border-sky-400/35'
+    case 'Delivery Update':
+      return 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35'
+    case 'Quotation':
+      return 'bg-amber-500/20 text-amber-200 border-amber-400/35'
+    case 'Invoice & Billing':
+      return 'bg-purple-500/20 text-purple-200 border-purple-400/35'
+    case 'Inventory Alert':
+      return 'bg-orange-500/20 text-orange-200 border-orange-400/35'
+    case 'Chat Message':
+      return 'bg-cyan-500/20 text-cyan-200 border-cyan-400/35'
+    case 'Incoming Call':
+      return 'bg-green-500/20 text-green-200 border-green-400/35'
+    default:
+      return 'bg-white/15 text-white/85 border-white/20'
+  }
 }
 
 interface ChatNotificationContextValue {
@@ -321,13 +361,17 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
   const triggerNotification = useCallback((options: TriggerNotificationOptions) => {
     const popupId = options.id || `alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
     const nowIso = new Date().toISOString()
+    const purpose = options.purpose || inferNotificationPurpose(options.title, options.message)
     const popupItem: NotificationPopupItem = {
       id: popupId,
-      kind: 'alert',
+      kind: purpose === 'Chat Message' ? 'chat' : 'alert',
+      purpose,
       title: options.title,
       message: options.message,
+      processStage: options.processStage,
+      deliveryDate: options.deliveryDate,
       timestamp: nowIso,
-      actionLabel: options.actionLabel || (options.route ? 'View →' : undefined),
+      actionLabel: options.actionLabel || (options.route ? 'View Details →' : undefined),
       route: options.route,
     }
 
@@ -338,9 +382,12 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
     }
 
     if (options.showBrowserPopup !== false) {
+      const details: string[] = [options.title, options.message]
+      if (options.processStage) details.push(`Process: ${options.processStage}`)
+      if (options.deliveryDate) details.push(`Delivery: ${options.deliveryDate}`)
       void showNativeBrowserNotification(
-        options.title,
-        options.message,
+        `Mistry Gems · ${purpose}`,
+        details.filter(Boolean).join(' — '),
         options.tag || popupId,
         options.route,
         options.route ? () => navigate(options.route!) : undefined
@@ -389,14 +436,18 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
     appNotifications.forEach(item => seenAppNotificationIds.current.add(item.id))
 
     if (freshAlerts.length > 0) {
-      const targetRoute = isIndustry ? '/industry/notifications' : '/workshop/notifications'
+      const fallbackRoute = isIndustry ? '/industry/notifications' : '/workshop/notifications'
       freshAlerts.slice(0, 3).forEach(alert => {
+        const purpose = alert.purpose || inferNotificationPurpose(alert.title, alert.message)
         triggerNotification({
           id: `app-${alert.id}`,
-          title: alert.title || 'Mistry Gems Alert',
+          purpose,
+          title: alert.title || 'Operational Update',
           message: alert.message,
-          route: targetRoute,
-          actionLabel: 'View Notification →',
+          processStage: alert.processStage,
+          deliveryDate: alert.deliveryDate,
+          route: alert.route || fallbackRoute,
+          actionLabel: alert.route ? 'Open →' : 'View Notification →',
           tag: `app-${alert.id}`,
           playSound: false,
         })
@@ -404,6 +455,18 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
       playNotificationSound()
     }
   }, [appNotifications, isAuthenticated, user, isIndustry, triggerNotification, playNotificationSound])
+
+  // Allow any context/page (e.g. AppDataContext, IndustryDataContext) to emit branded notifications
+  useEffect(() => {
+    const onBrandedEvent = (event: Event) => {
+      const detail = (event as CustomEvent<TriggerNotificationOptions>).detail
+      if (detail?.title && detail?.message) {
+        triggerNotification(detail)
+      }
+    }
+    window.addEventListener('mistry-branded-notification', onBrandedEvent)
+    return () => window.removeEventListener('mistry-branded-notification', onBrandedEvent)
+  }, [triggerNotification])
 
   useEffect(() => {
     if (!isAuthenticated || !user) return
@@ -453,6 +516,7 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
               const popupItem: NotificationPopupItem = {
                 id: popupId,
                 kind: 'chat',
+                purpose: 'Chat Message',
                 title: thread.name,
                 message: thread.lastMessage || 'Sent you a new message',
                 timestamp: thread.lastAt,
@@ -474,8 +538,8 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
               ? `/industry/chats?workshopId=${encodeURIComponent(thread.id)}&workshopName=${encodeURIComponent(thread.name)}`
               : `/workshop/chats?customerId=${encodeURIComponent(thread.id)}&customerName=${encodeURIComponent(thread.name)}`
             void showNativeBrowserNotification(
-              `New message from ${thread.name}`,
-              thread.lastMessage || 'Sent you a new message',
+              `Mistry Gems · Chat Message`,
+              `${thread.name}: ${thread.lastMessage || 'Sent you a new message'}`,
               `chat-${thread.id}-${thread.lastAt}`,
               chatRoute,
               () => openChat(thread)
@@ -540,8 +604,8 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
   return (
     <ChatNotificationContext.Provider value={value}>
       {children}
-      {/* Floating On-Screen Notification Popups (Chat + System Alerts) */}
-      <div className="fixed right-4 top-4 z-[90] flex w-[min(23rem,calc(100vw-2rem))] flex-col gap-2.5 pointer-events-none">
+      {/* Branded Mistry Gems Floating Notification Popups */}
+      <div className="fixed right-4 top-4 z-[90] flex w-[min(24.5rem,calc(100vw-2rem))] flex-col gap-2.5 pointer-events-none">
         <AnimatePresence>
           {popups.map(popup => (
             <motion.div
@@ -561,56 +625,82 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
                   setPopups(current => current.filter(item => item.id !== popup.id))
                 }
               }}
-              className="pointer-events-auto cursor-pointer rounded-2xl border border-sky-300/40 bg-[#121315]/95 p-3.5 text-white shadow-2xl backdrop-blur-xl hover:border-sky-300/80 transition-colors"
+              className="pointer-events-auto cursor-pointer overflow-hidden rounded-2xl border border-sky-300/40 bg-[#121315]/95 text-white shadow-2xl backdrop-blur-xl hover:border-sky-300/80 transition-colors"
             >
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#99D6F2] via-[#EFE6FC] to-[#FFB58A] text-[#121315] shadow-md">
-                  {popup.kind === 'chat' ? (
-                    <MessageCircle size={17} strokeWidth={2.2} />
+              {/* Brand Header: Logo + Company Name + Purpose Pill */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-3.5 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <img
+                    src="/logo-icon.png"
+                    alt="Mistry Gems"
+                    className="h-5 w-5 rounded-md object-contain bg-white/95 p-0.5 shadow-sm shrink-0"
+                  />
+                  <span className="text-[11px] font-extrabold tracking-wide text-white truncate">
+                    Mistry Gems
+                  </span>
+                  <span className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider shrink-0 ${getPurposeBadgeClass(popup.purpose)}`}>
+                    {popup.purpose}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-mono text-[10px] text-sky-300">
+                    {formatArrival(popup.timestamp)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={event => {
+                      event.stopPropagation()
+                      setPopups(current => current.filter(item => item.id !== popup.id))
+                    }}
+                    className="rounded-full p-0.5 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+                    aria-label="Dismiss notification"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Notification Content */}
+              <div className="p-3.5">
+                <p className="truncate text-xs font-extrabold text-white">
+                  {popup.title}
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs text-white/80 leading-relaxed">
+                  {popup.message}
+                </p>
+
+                {(popup.processStage || popup.deliveryDate) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {popup.processStage && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                        <Wrench size={10} />
+                        <span>Process: {popup.processStage}</span>
+                      </span>
+                    )}
+                    {popup.deliveryDate && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                        <CalendarClock size={10} />
+                        <span>Delivery: {popup.deliveryDate}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-2.5 flex items-center justify-between">
+                  {popup.actionLabel ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#99D6F2] underline underline-offset-2">
+                      {popup.kind === 'chat' && <MessageCircle size={12} />}
+                      {popup.actionLabel}
+                    </span>
                   ) : (
-                    <BellRing size={17} strokeWidth={2.2} />
+                    <span className="text-[10px] text-white/50">Precision Manufacturing OS</span>
+                  )}
+                  {popup.unread && popup.unread > 1 && (
+                    <span className="rounded-full bg-[#EF4444] px-2 py-0.5 text-[10px] font-bold text-white">
+                      {popup.unread} unread
+                    </span>
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-xs font-extrabold text-white">
-                      {popup.title}
-                    </p>
-                    <span className="shrink-0 font-mono text-[10px] text-sky-300">
-                      {formatArrival(popup.timestamp)}
-                    </span>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-white/80 leading-relaxed">
-                    {popup.message}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between">
-                    {popup.actionLabel ? (
-                      <span className="text-[11px] font-bold text-[#99D6F2] underline underline-offset-2">
-                        {popup.actionLabel}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-white/50">
-                        <Bell size={11} /> Mistry Gems
-                      </span>
-                    )}
-                    {popup.unread && popup.unread > 1 && (
-                      <span className="rounded-full bg-[#EF4444] px-2 py-0.5 text-[10px] font-bold text-white">
-                        {popup.unread} unread
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={event => {
-                    event.stopPropagation()
-                    setPopups(current => current.filter(item => item.id !== popup.id))
-                  }}
-                  className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white transition-colors"
-                  aria-label="Dismiss notification"
-                >
-                  <X size={14} />
-                </button>
               </div>
             </motion.div>
           ))}
