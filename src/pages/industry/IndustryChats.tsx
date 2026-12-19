@@ -3,7 +3,7 @@ import { useToast } from '../../components/ui/Toast'
 import { useSearchParams } from 'react-router-dom'
 import { useChatNotificationCenter } from '../../context/ChatNotificationContext'
 import { useCall } from '../../context/CallContext'
-import { ChatTemplate, type ChatContactItem } from '../../components/ui/chat-template'
+import { ChatTemplate, type ChatAttachment, type ChatContactItem } from '../../components/ui/chat-template'
 
 interface Workshop {
   id: string
@@ -17,6 +17,7 @@ interface ChatMessage {
   senderId: string
   senderName: string
   text: string
+  attachment?: ChatAttachment | null
   createdAt: string
   isSelf: boolean
 }
@@ -210,17 +211,19 @@ export function IndustryChats() {
     }
   }, [messages, isTyping])
 
-  async function handleSend() {
-    if (!text.trim() || sending || !activeWorkshop) return
+  async function handleSend(attachment?: ChatAttachment | null) {
+    if ((!text.trim() && !attachment) || sending || !activeWorkshop) return
     setSending(true)
     const trimmed = text.trim()
     setText('')
+    const previewLabel = trimmed || (attachment ? `📎 ${attachment.name}` : '')
 
     const optimistic: ChatMessage = {
       id: `opt-${Date.now()}`,
       senderId: 'me',
       senderName: 'You',
       text: trimmed,
+      attachment: attachment ?? null,
       createdAt: new Date().toISOString(),
       isSelf: true,
     }
@@ -229,20 +232,26 @@ export function IndustryChats() {
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
     setLastMessages(prev => ({
       ...prev,
-      [activeWorkshop.id]: { text: trimmed, at: new Date().toISOString() },
+      [activeWorkshop.id]: { text: previewLabel, at: new Date().toISOString() },
     }))
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ workshopId: activeWorkshop.id, workshopName: activeWorkshop.name, text: trimmed }),
+        body: JSON.stringify({
+          workshopId: activeWorkshop.id,
+          workshopName: activeWorkshop.name,
+          text: trimmed,
+          attachment: attachment ?? null,
+        }),
       })
       if (res.ok) {
         const saved: ChatMessage = await res.json()
         setMessages(prev => prev.map(m => (m.id === optimistic.id ? saved : m)))
       } else {
-        showToast('Failed to send message.', 'error')
+        const errBody = await res.json().catch(() => ({}))
+        showToast(errBody.error || 'Failed to send message.', 'error')
       }
     } catch {
       showToast('Network error. Please try again.', 'error')
@@ -291,7 +300,7 @@ export function IndustryChats() {
       isTyping={isTyping}
       messageText={text}
       onMessageChange={handleInputChange}
-      onSend={() => void handleSend()}
+      onSend={(attachment) => void handleSend(attachment)}
       sending={sending}
       formatTime={formatTime}
       scrollContainerRef={scrollContainerRef}

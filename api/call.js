@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { getDatabase } from '../db/mongodb.js'
+import { sendPushToUser } from '../db/pushHelper.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'mistry-gems-local-secret-key-12345'
 
@@ -119,6 +120,24 @@ export default async function handler(req, res) {
         }
 
         await calls.insertOne(doc)
+
+        // Fire background Web Push so the callee gets notified even when the website is closed
+        const isCallerWorkshop =
+          user.accountType === 'workshop' ||
+          (!user.accountType && !String(user.role || '').toLowerCase().includes('industry'))
+        const targetChatBase = isCallerWorkshop ? '/industry/chats' : '/workshop/chats'
+        const callUrl = `${targetChatBase}?incomingCall=${encodeURIComponent(doc.callId)}`
+        void sendPushToUser(doc.calleeId, {
+          type: 'incoming-call',
+          callId: doc.callId,
+          callType: doc.callType,
+          callerName: doc.callerName,
+          title: `Incoming ${doc.callType === 'video' ? 'Video' : 'Voice'} Call`,
+          body: `${doc.callerName} is calling you on Mistry Gems`,
+          tag: `call-${doc.callId}`,
+          url: callUrl,
+        })
+
         return res.status(201).json({
           id: doc.callId,
           status: doc.status,

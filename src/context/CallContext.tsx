@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Camera,
   Mic,
@@ -89,9 +90,60 @@ function getInitials(name: string) {
   )
 }
 
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const rawData = window.atob(base64)
+  const outputArray = new Uint8Array(rawData.length)
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+  return outputArray
+}
+
+async function subscribeBrowserToBackgroundPush() {
+  if (typeof window === 'undefined') return
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return
+  if (Notification.permission !== 'granted') return
+  const token = getToken()
+  if (!token) return
+
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js').catch(() => navigator.serviceWorker.ready)
+    const readyReg = reg || (await navigator.serviceWorker.ready)
+    if (!readyReg?.pushManager) return
+
+    const keyRes = await fetch('/api/push')
+    if (!keyRes.ok) return
+    const { publicKey } = await keyRes.json()
+    if (!publicKey) return
+
+    let subscription = await readyReg.pushManager.getSubscription()
+    if (!subscription) {
+      subscription = await readyReg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      })
+    }
+
+    await fetch('/api/push', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ subscription: subscription.toJSON() }),
+    })
+  } catch {
+    // Push subscription is best-effort (unsupported browser or offline)
+  }
+}
+
 export function CallProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user } = useAuth()
-  const { playNotificationSound, triggerNotification } = useChatNotificationCenter()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { triggerNotification } = useChatNotificationCenter()
   const { showToast } = useToast()
 
   // Step 1: Outgoing permission confirmation modal ("Allow & Continue")
@@ -115,6 +167,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const localVideoRef = useRef<HTMLVideoElement | null>(null)
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null)
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null)
+  const ringtoneRef = useRef<HTMLAudioElement | null>(null)
 
   const activeCallRef = useRef<ActiveCallState | null>(null)
   activeCallRef.current = activeCall
@@ -137,7 +190,36 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const stopRingtone = useCallback(() => {
+    const ring = ringtoneRef.current
+    if (!ring) return
+    ring.pause()
+    ring.currentTime = 0
+  }, [])
+
+  const startRingtone = useCallback(() => {
+    try {
+      if (!ringtoneRef.current) {
+        const audio = new Audio('/call-ringtone.mp3')
+        audio.loop = true
+        audio.preload = 'auto'
+        audio.volume = 0.9
+        ringtoneRef.current = audio
+      }
+      const ring = ringtoneRef.current
+      ring.loop = true
+      ring.volume = 0.9
+      if (ring.paused) {
+        ring.currentTime = 0
+        void ring.play().catch(() => {})
+      }
+    } catch {
+      // ignore audio errors
+    }
+  }, [])
+
   const cleanupCall = useCallback(() => {
+    stopRingtone()
     if (pcRef.current) {
       pcRef.current.onicecandidate = null
       pcRef.current.ontrack = null
@@ -413,6 +495,60 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer)
   }, [activeCall])
 
+  // Subscribe signed-in user to background Web Push so calls arrive even when website is closed
+  useEffect(() => {
+    if (!isAuthenticated || !user) return
+    void subscribeBrowserToBackgroundPush()
+
+    const onPermissionGranted = () => {
+      void subscribeBrowserToBackgroundPush()
+    }
+    window.addEventListener('mistry-notif-permission-granted', onPermissionGranted)
+    return () => {
+      window.removeEventListener('mistry-notif-permission-granted', onPermissionGranted)
+    }
+  }, [isAuthenticated, user])
+
+  // Handle opening the app from a background call notification (?incomingCall=<id>&callAction=...)
+  useEffect(() => {
+    if (!isAuthenticated || !user) return
+    const params = new URLSearchParams(location.search)
+    const callId = params.get('incomingCall')
+    if (!callId) return
+    const callAction = params.get('callAction')
+
+    // Clean query params so refresh doesn't re-trigger
+    params.delete('incomingCall')
+    params.delete('callAction')
+    const cleanSearch = params.toString()
+    navigate(`${location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}`, { replace: true })
+
+    if (callAction === 'decline') {
+      ignoredIncomingIdsRef.current.add(callId)
+      void fetch('/api/call', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ action: 'decline', callId }),
+      }).catch(() => {})
+      return
+    }
+
+    void fetch(`/api/call?callId=${encodeURIComponent(callId)}`, { headers: authHeaders() })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!data || data.status !== 'ringing' || !data.offer) return
+        setPermissionError(null)
+        setIncomingCall({
+          id: data.id,
+          callerId: data.callerId,
+          callerName: data.callerName,
+          callType: data.callType === 'video' ? 'video' : 'audio',
+          offer: data.offer,
+        })
+      })
+      .catch(() => {})
+  }, [isAuthenticated, user, location.search, location.pathname, navigate])
+
   // Poll for incoming calls globally while logged in
   useEffect(() => {
     if (!isAuthenticated || !user) {
@@ -440,7 +576,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         if (incomingCallRef.current?.id !== call.id) {
           setPermissionError(null)
           setIncomingCall(call)
-          playNotificationSound()
           if (document.hidden) {
             triggerNotification({
               id: `incoming-call-${call.id}`,
@@ -462,16 +597,33 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [isAuthenticated, user, cleanupCall, playNotificationSound, triggerNotification])
+  }, [isAuthenticated, user, cleanupCall, triggerNotification])
 
-  // Repeat chime softly while an incoming call is ringing
+  // Play custom /call-ringtone.mp3 in a loop while outgoing or incoming call is ringing (voice & video)
+  const isRinging = Boolean(
+    (incomingCall && !activeCall) ||
+    (activeCall && activeCall.status === 'ringing')
+  )
+
   useEffect(() => {
-    if (!incomingCall) return
-    const ringTimer = window.setInterval(() => {
-      playNotificationSound()
-    }, 3500)
-    return () => window.clearInterval(ringTimer)
-  }, [incomingCall, playNotificationSound])
+    if (isRinging) {
+      startRingtone()
+      // Retry on first interaction if browser blocked autoplay before gesture
+      const retryPlay = () => {
+        if (ringtoneRef.current && ringtoneRef.current.paused) {
+          void ringtoneRef.current.play().catch(() => {})
+        }
+      }
+      window.addEventListener('pointerdown', retryPlay, { passive: true })
+      window.addEventListener('keydown', retryPlay, { passive: true })
+      return () => {
+        window.removeEventListener('pointerdown', retryPlay)
+        window.removeEventListener('keydown', retryPlay)
+        stopRingtone()
+      }
+    }
+    stopRingtone()
+  }, [isRinging, startRingtone, stopRingtone])
 
   // Poll active call state for SDP answer, ICE candidates, and remote end/decline
   useEffect(() => {

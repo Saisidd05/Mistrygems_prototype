@@ -258,6 +258,9 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
         if (Notification.permission === 'default') {
           void Notification.requestPermission().then(result => {
             setNotificationPermission(result)
+            if (result === 'granted') {
+              window.dispatchEvent(new Event('mistry-notif-permission-granted'))
+            }
           }).catch(() => {})
         }
         window.removeEventListener('pointerdown', askOnInteraction)
@@ -275,6 +278,9 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
     try {
       const result = await Notification.requestPermission()
       setNotificationPermission(result)
+      if (result === 'granted') {
+        window.dispatchEvent(new Event('mistry-notif-permission-granted'))
+      }
       return result
     } catch {
       const current = Notification.permission

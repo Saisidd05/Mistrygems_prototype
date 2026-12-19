@@ -3,7 +3,7 @@ import { useToast } from '../components/ui/Toast'
 import { useSearchParams } from 'react-router-dom'
 import { useChatNotificationCenter } from '../context/ChatNotificationContext'
 import { useCall } from '../context/CallContext'
-import { ChatTemplate, type ChatContactItem } from '../components/ui/chat-template'
+import { ChatTemplate, type ChatAttachment, type ChatContactItem } from '../components/ui/chat-template'
 
 interface Thread {
   customerId: string
@@ -18,6 +18,7 @@ interface ChatMessage {
   senderId: string
   senderName: string
   text: string
+  attachment?: ChatAttachment | null
   createdAt: string
   isSelf: boolean
 }
@@ -183,16 +184,18 @@ export function WorkshopChats() {
     }
   }, [messages, isTyping])
 
-  async function handleSend() {
-    if (!text.trim() || sending || !activeThread) return
+  async function handleSend(attachment?: ChatAttachment | null) {
+    if ((!text.trim() && !attachment) || sending || !activeThread) return
     setSending(true)
     const trimmed = text.trim()
     setText('')
+    const previewLabel = trimmed || (attachment ? `📎 ${attachment.name}` : '')
     const optimistic: ChatMessage = {
       id: `opt-${Date.now()}`,
       senderId: 'me',
       senderName: 'You',
       text: trimmed,
+      attachment: attachment ?? null,
       createdAt: new Date().toISOString(),
       isSelf: true,
     }
@@ -208,6 +211,7 @@ export function WorkshopChats() {
           receiverId: activeThread.customerId,
           receiverName: activeThread.customerName,
           text: trimmed,
+          attachment: attachment ?? null,
         }),
       })
       if (res.ok) {
@@ -216,12 +220,13 @@ export function WorkshopChats() {
         setThreads(prev =>
           prev.map(t =>
             t.customerId === activeThread.customerId
-              ? { ...t, lastMessage: trimmed, lastAt: new Date().toISOString() }
+              ? { ...t, lastMessage: previewLabel, lastAt: new Date().toISOString() }
               : t
           )
         )
       } else {
-        showToast('Failed to send message.', 'error')
+        const errBody = await res.json().catch(() => ({}))
+        showToast(errBody.error || 'Failed to send message.', 'error')
       }
     } catch {
       showToast('Network error. Please try again.', 'error')
@@ -265,7 +270,7 @@ export function WorkshopChats() {
       isTyping={isTyping}
       messageText={text}
       onMessageChange={handleInputChange}
-      onSend={() => void handleSend()}
+      onSend={(attachment) => void handleSend(attachment)}
       sending={sending}
       formatTime={formatTime}
       scrollContainerRef={scrollContainerRef}

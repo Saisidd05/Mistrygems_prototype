@@ -1,8 +1,14 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import { AnimatePresence, motion } from "framer-motion"
 import {
   ArrowLeft,
+  Download,
+  FileCode2,
+  FileText,
+  FolderOpen,
+  Image as ImageIcon,
   ListFilter,
   MessageCircle,
   Paperclip,
@@ -12,8 +18,45 @@ import {
   Send,
   Smile,
   Video,
+  X,
 } from "lucide-react"
 import { cn } from "../../lib/utils"
+
+export interface ChatAttachment {
+  name: string
+  type: string
+  size: number
+  dataUrl: string
+}
+
+const EMOJI_CATEGORIES: Record<string, string[]> = {
+  Smile: [
+    "😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "🙃",
+    "😉", "😊", "😇", "🥰", "😍", "🤩", "😘", "😗", "☺️", "😚",
+    "😋", "😛", "😜", "🤪", "😝", "🤗", "🤭", "🫡", "😎", "🥳",
+  ],
+  Feelings: [
+    "🥺", "😢", "😭", "😤", "😠", "😡", "🤬", "🤯", "😳", "🥵",
+    "🥶", "😱", "😨", "😰", "😥", "😓", "🤔", "🤨", "😐", "😑",
+    "😶", "🙄", "😬", "😮", "😲", "🥱", "😴", "🤒", "🤕", "🤢",
+  ],
+  Likes: [
+    "👍", "👎", "👏", "🙌", "🫶", "🤝", "🙏", "💪", "✌️", "🤞",
+    "🤟", "🤘", "👌", "🤌", "🤏", "🤙", "👋", "🤚", "🖐️", "✋",
+    "❤️", "🧡", "💛", "💚", "💙", "💜", "🔥", "✨", "💯", "🎉",
+  ],
+  Work: [
+    "⚙️", "🔧", "🛠️", "🔩", "🏭", "📦", "🚚", "📋", "📄", "📐",
+    "📏", "💼", "💰", "🧾", "✅", "⏳", "🔔", "📞", "💻", "📊",
+    "🚀", "🎯", "🏆", "⭐", "💡", "📌", "📎", "🗓️", "⚠️", "❓",
+  ],
+}
+
+function formatFileSize(bytes: number) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
 
 export interface ChatContactItem {
   id: string
@@ -28,6 +71,7 @@ export interface ChatBubbleMessage {
   id: string
   senderName: string
   text: string
+  attachment?: ChatAttachment | null
   createdAt: string
   isSelf: boolean
 }
@@ -47,7 +91,7 @@ export interface ChatTemplateProps {
   isTyping?: boolean
   messageText: string
   onMessageChange: (val: string) => void
-  onSend: () => void
+  onSend: (attachment?: ChatAttachment | null) => void
   sending?: boolean
   formatTime: (iso: string) => string
   scrollContainerRef: React.RefObject<HTMLDivElement>
@@ -99,6 +143,76 @@ export function ChatTemplate({
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [inChatSearch, setInChatSearch] = useState("")
   const [showInChatSearch, setShowInChatSearch] = useState(false)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [showAttachMenu, setShowAttachMenu] = useState(false)
+  const [emojiTab, setEmojiTab] = useState<keyof typeof EMOJI_CATEGORIES>("Smile")
+  const [pendingAttachment, setPendingAttachment] = useState<ChatAttachment | null>(null)
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
+  const [previewImage, setPreviewImage] = useState<ChatAttachment | null>(null)
+  const emojiPickerRef = useRef<HTMLDivElement>(null)
+  const attachMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!showEmojiPicker && !showAttachMenu) return
+    const onOutside = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (showEmojiPicker && emojiPickerRef.current && !emojiPickerRef.current.contains(target)) {
+        setShowEmojiPicker(false)
+      }
+      if (showAttachMenu && attachMenuRef.current && !attachMenuRef.current.contains(target)) {
+        setShowAttachMenu(false)
+      }
+    }
+    const onEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowEmojiPicker(false)
+        setShowAttachMenu(false)
+      }
+    }
+    document.addEventListener("mousedown", onOutside)
+    window.addEventListener("keydown", onEsc)
+    return () => {
+      document.removeEventListener("mousedown", onOutside)
+      window.removeEventListener("keydown", onEsc)
+    }
+  }, [showEmojiPicker, showAttachMenu])
+
+  const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    setShowAttachMenu(false)
+    if (!file) return
+    setAttachmentError(null)
+    if (file.size > 2.5 * 1024 * 1024) {
+      setAttachmentError("File is too large. Maximum attachment size is 2.5 MB.")
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPendingAttachment({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          dataUrl: reader.result,
+        })
+      }
+    }
+    reader.onerror = () => {
+      setAttachmentError("Could not read the selected file.")
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const triggerSend = () => {
+    if ((!messageText.trim() && !pendingAttachment) || sending) return
+    const attachmentToSend = pendingAttachment
+    setPendingAttachment(null)
+    setAttachmentError(null)
+    setShowEmojiPicker(false)
+    setShowAttachMenu(false)
+    onSend(attachmentToSend)
+  }
 
   const activeContact = useMemo(
     () => contacts.find((c) => c.id === activeContactId) ?? null,
@@ -120,13 +234,17 @@ export function ChatTemplate({
   const visibleMessages = useMemo(() => {
     const q = inChatSearch.trim().toLowerCase()
     if (!q) return messages
-    return messages.filter((m) => m.text.toLowerCase().includes(q))
+    return messages.filter(
+      (m) =>
+        m.text.toLowerCase().includes(q) ||
+        (m.attachment?.name || "").toLowerCase().includes(q)
+    )
   }, [messages, inChatSearch])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
-      onSend()
+      triggerSend()
     }
   }
 
@@ -388,13 +506,62 @@ export function ChatTemplate({
                     >
                       <div
                         className={cn(
-                          "rounded-2xl px-4 py-2.5 text-sm shadow-md leading-relaxed",
+                          "rounded-2xl px-4 py-2.5 text-sm shadow-md leading-relaxed space-y-2",
                           msg.isSelf
                             ? "rounded-br-sm bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] text-white border border-sky-300/40"
                             : "rounded-bl-sm bg-[#2D1B10]/90 text-white border border-amber-200/20 backdrop-blur-md"
                         )}
                       >
-                        <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                        {msg.attachment && (
+                          msg.attachment.type.startsWith("image/") ? (
+                            <div className="space-y-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewImage(msg.attachment!)}
+                                className="block overflow-hidden rounded-xl border border-white/20 bg-black/20"
+                              >
+                                <img
+                                  src={msg.attachment.dataUrl}
+                                  alt={msg.attachment.name}
+                                  className="max-h-56 w-auto max-w-full object-contain"
+                                />
+                              </button>
+                              <div className="flex items-center justify-between gap-2 text-[11px] text-white/85">
+                                <span className="truncate">{msg.attachment.name}</span>
+                                <a
+                                  href={msg.attachment.dataUrl}
+                                  download={msg.attachment.name}
+                                  className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-black/40"
+                                >
+                                  <Download size={11} />
+                                  <span>Save</span>
+                                </a>
+                              </div>
+                            </div>
+                          ) : (
+                            <a
+                              href={msg.attachment.dataUrl}
+                              download={msg.attachment.name}
+                              className="flex items-center gap-2.5 rounded-xl border border-white/20 bg-black/25 px-3 py-2 text-white transition-colors hover:bg-black/40"
+                            >
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                                <FileText size={17} />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-semibold text-white">
+                                  {msg.attachment.name}
+                                </p>
+                                <p className="text-[10px] text-white/70">
+                                  {formatFileSize(msg.attachment.size)}
+                                </p>
+                              </div>
+                              <Download size={15} className="shrink-0 text-white/85" />
+                            </a>
+                          )
+                        )}
+                        {msg.text && (
+                          <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                        )}
                       </div>
                       <span className="mt-1 px-1 text-[10px] text-white/75">
                         {formatTime(msg.createdAt)}
@@ -410,45 +577,275 @@ export function ChatTemplate({
                 <div ref={bottomRef} />
               </div>
 
+              {/* Attachment Preview / Error Strip */}
+              <AnimatePresence>
+                {(pendingAttachment || attachmentError) && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    transition={{ duration: 0.18 }}
+                    className="border-t border-white/15 bg-black/40 px-4 py-2 backdrop-blur-md"
+                  >
+                    {attachmentError && (
+                      <p className="text-xs text-red-200">{attachmentError}</p>
+                    )}
+                    {pendingAttachment && (
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-white">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {pendingAttachment.type.startsWith("image/") ? (
+                            <img
+                              src={pendingAttachment.dataUrl}
+                              alt={pendingAttachment.name}
+                              className="h-10 w-10 rounded-lg object-cover border border-white/20 shrink-0"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                              <FileText size={18} />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold">{pendingAttachment.name}</p>
+                            <p className="text-[10px] text-white/70">{formatFileSize(pendingAttachment.size)}</p>
+                          </div>
+                        </div>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.85 }}
+                          onClick={() => setPendingAttachment(null)}
+                          aria-label="Remove attachment"
+                          className="rounded-full p-1 text-white/75 hover:bg-white/15 hover:text-white"
+                        >
+                          <X size={15} />
+                        </motion.button>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               {/* Sticky Input Bar */}
-              <div className="flex items-center gap-2 border-t border-white/15 bg-black/30 px-3 py-3 backdrop-blur-md">
-                <button
-                  type="button"
-                  aria-label="Emoji"
-                  onClick={() => onMessageChange(messageText + " 👍")}
-                  className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/15 transition-colors"
-                >
-                  <Smile size={18} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Attach"
-                  className="hidden sm:flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/15 transition-colors"
-                >
-                  <Paperclip size={17} />
-                </button>
+              <div className="relative flex items-center gap-2 border-t border-white/15 bg-black/30 px-3 py-3 backdrop-blur-md">
+                {/* Emoji Picker Popover */}
+                <div ref={emojiPickerRef} className="relative">
+                  <motion.button
+                    type="button"
+                    aria-label="Emoji"
+                    title="Choose emoji"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.82, rotate: -14 }}
+                    onClick={() => {
+                      setShowAttachMenu(false)
+                      setShowEmojiPicker((s) => !s)
+                    }}
+                    className={cn(
+                      "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors",
+                      showEmojiPicker
+                        ? "bg-amber-400/25 text-amber-200 ring-2 ring-amber-300/50"
+                        : "text-white/85 hover:bg-white/15"
+                    )}
+                  >
+                    <Smile size={19} />
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {showEmojiPicker && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 14, scale: 0.92 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.92 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                        className="absolute bottom-12 left-0 z-50 w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-white/20 bg-[#141519]/95 p-3 text-white shadow-2xl backdrop-blur-xl"
+                      >
+                        <div className="mb-2 flex items-center gap-1 border-b border-white/10 pb-2 overflow-x-auto">
+                          {(Object.keys(EMOJI_CATEGORIES) as Array<keyof typeof EMOJI_CATEGORIES>).map(
+                            (cat) => (
+                              <motion.button
+                                key={cat}
+                                type="button"
+                                whileTap={{ scale: 0.92 }}
+                                onClick={() => setEmojiTab(cat)}
+                                className={cn(
+                                  "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap",
+                                  emojiTab === cat
+                                    ? "bg-sky-500 text-white shadow-sm"
+                                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                                )}
+                              >
+                                {cat}
+                              </motion.button>
+                            )
+                          )}
+                        </div>
+                        <div className="grid max-h-52 grid-cols-6 gap-1 overflow-y-auto pr-0.5">
+                          {EMOJI_CATEGORIES[emojiTab].map((emoji) => (
+                            <motion.button
+                              key={emoji}
+                              type="button"
+                              whileHover={{ scale: 1.22 }}
+                              whileTap={{ scale: 0.8 }}
+                              onClick={() => onMessageChange(messageText + emoji)}
+                              className="flex h-10 items-center justify-center rounded-xl text-xl hover:bg-white/15"
+                            >
+                              {emoji}
+                            </motion.button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Animated Attachment Menu Popover (uses native <label> for 100% reliable file picker) */}
+                <div ref={attachMenuRef} className="relative">
+                  <motion.button
+                    type="button"
+                    aria-label="Attach file"
+                    title="Attach image, PDF, or drawing"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.82, rotate: 20 }}
+                    onClick={() => {
+                      setShowEmojiPicker(false)
+                      setShowAttachMenu((s) => !s)
+                    }}
+                    className={cn(
+                      "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors",
+                      showAttachMenu || pendingAttachment
+                        ? "bg-sky-500/30 text-sky-200 ring-2 ring-sky-300/50"
+                        : "text-white/85 hover:bg-white/15"
+                    )}
+                  >
+                    <Paperclip size={18} />
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {showAttachMenu && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 14, scale: 0.92 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.92 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                        className="absolute bottom-12 left-0 z-50 w-56 rounded-2xl border border-white/20 bg-[#141519]/95 p-2 text-white shadow-2xl backdrop-blur-xl"
+                      >
+                        <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/55">
+                          Attach to chat (max 2.5 MB)
+                        </p>
+                        <label className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 active:scale-95">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-500/20 text-sky-300">
+                            <ImageIcon size={15} />
+                          </span>
+                          <span>Photo / Image</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleFileSelected}
+                            className="sr-only"
+                          />
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 active:scale-95">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20 text-amber-300">
+                            <FileText size={15} />
+                          </span>
+                          <span>Document / PDF</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
+                            onChange={handleFileSelected}
+                            className="sr-only"
+                          />
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 active:scale-95">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
+                            <FileCode2 size={15} />
+                          </span>
+                          <span>CAD / Drawing / ZIP</span>
+                          <input
+                            type="file"
+                            accept=".dwg,.dxf,.step,.stp,.iges,.igs,.zip"
+                            onChange={handleFileSelected}
+                            className="sr-only"
+                          />
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 active:scale-95">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-500/20 text-purple-300">
+                            <FolderOpen size={15} />
+                          </span>
+                          <span>Any File</span>
+                          <input
+                            type="file"
+                            onChange={handleFileSelected}
+                            className="sr-only"
+                          />
+                        </label>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
                 <input
                   type="text"
                   value={messageText}
                   onChange={(e) => onMessageChange(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Type a message..."
+                  placeholder={pendingAttachment ? "Add a caption (optional)..." : "Type a message..."}
                   className="flex-1 rounded-full border border-white/25 bg-black/25 px-4 py-2.5 text-sm text-white placeholder:text-white/65 focus:border-sky-300 focus:outline-none"
                 />
-                <button
+                <motion.button
                   type="button"
-                  disabled={!messageText.trim() || sending}
-                  onClick={onSend}
+                  whileHover={{ scale: 1.07 }}
+                  whileTap={{ scale: 0.86 }}
+                  disabled={(!messageText.trim() && !pendingAttachment) || sending}
+                  onClick={triggerSend}
                   aria-label="Send message"
                   className="mg-btn-primary !h-10 !w-10 !p-0 flex-shrink-0 disabled:opacity-45"
                 >
                   <Send size={16} />
-                </button>
+                </motion.button>
               </div>
             </>
           )}
         </div>
       </div>
+
+      {/* Full-size Image Attachment Lightbox */}
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl border border-white/20 bg-[#121315] p-3 shadow-2xl"
+          >
+            <div className="mb-2 flex items-center justify-between gap-4 px-1 text-white">
+              <span className="truncate text-xs font-semibold">{previewImage.name}</span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewImage.dataUrl}
+                  download={previewImage.name}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25"
+                >
+                  <Download size={13} />
+                  <span>Download</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage(null)}
+                  className="rounded-full p-1 text-white/70 hover:bg-white/15 hover:text-white"
+                  aria-label="Close preview"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+            <img
+              src={previewImage.dataUrl}
+              alt={previewImage.name}
+              className="max-h-[78vh] w-auto max-w-full rounded-xl object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

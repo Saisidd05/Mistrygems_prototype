@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { getDatabase } from '../db/mongodb.js'
+import { sendPushToUser } from '../db/pushHelper.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'mistry-gems-local-secret-key-12345'
 
@@ -60,7 +61,7 @@ export default async function handler(req, res) {
             threadMap[cid] = {
               customerId: cid,
               customerName: msg.senderId === user.id ? (msg.receiverName || cid) : (msg.senderName || cid),
-              lastMessage: msg.text,
+              lastMessage: msg.text || (msg.attachment?.name ? `📎 ${msg.attachment.name}` : ''),
               lastAt: msg.createdAt,
               unread: 0,
             }
@@ -97,7 +98,7 @@ export default async function handler(req, res) {
               workshopName: isWorkshopMessage
                 ? (msg.senderName || wid)
                 : (msg.receiverName || wid),
-              lastMessage: msg.text,
+              lastMessage: msg.text || (msg.attachment?.name ? `📎 ${msg.attachment.name}` : ''),
               lastAt: msg.createdAt,
               unread: 0,
             }
@@ -139,7 +140,8 @@ export default async function handler(req, res) {
           workshopId: m.workshopId,
           senderId: m.senderId,
           senderName: m.senderName || 'Customer',
-          text: m.text,
+          text: m.text || '',
+          attachment: m.attachment || null,
           createdAt: m.createdAt,
           isSelf: m.senderId === user.id,
         }))
@@ -180,7 +182,8 @@ export default async function handler(req, res) {
           workshopId: m.workshopId,
           senderId: m.senderId,
           senderName: m.senderName || 'User',
-          text: m.text,
+          text: m.text || '',
+          attachment: m.attachment || null,
           createdAt: m.createdAt,
           isSelf: m.senderId === user.id,
         }))
@@ -193,7 +196,7 @@ export default async function handler(req, res) {
 
     // ── POST ────────────────────────────────────────────────────────────────
     if (req.method === 'POST') {
-      const { workshopId, workshopName, text, receiverId, receiverName, typingTo } = req.body || {}
+      const { workshopId, workshopName, text, attachment, receiverId, receiverName, typingTo } = req.body || {}
 
       // Typing heartbeat
       if (typingTo) {
@@ -205,8 +208,22 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true })
       }
 
-      if (!text || !text.trim()) {
-        return res.status(400).json({ error: 'Message text is required.' })
+      const trimmedText = typeof text === 'string' ? text.trim() : ''
+      let sanitizedAttachment = null
+      if (attachment && typeof attachment === 'object' && typeof attachment.dataUrl === 'string' && attachment.dataUrl.startsWith('data:')) {
+        if (attachment.dataUrl.length > 4_000_000) {
+          return res.status(413).json({ error: 'Attachment is too large. Maximum size is 2.5 MB.' })
+        }
+        sanitizedAttachment = {
+          name: String(attachment.name || 'attachment').slice(0, 180),
+          type: String(attachment.type || 'application/octet-stream').slice(0, 100),
+          size: Number(attachment.size || 0),
+          dataUrl: attachment.dataUrl,
+        }
+      }
+
+      if (!trimmedText && !sanitizedAttachment) {
+        return res.status(400).json({ error: 'Message text or attachment is required.' })
       }
 
       // Workshop replying to industry customer
@@ -221,7 +238,8 @@ export default async function handler(req, res) {
           senderName: user.workshopName || user.name || 'Workshop',
           receiverId: String(receiverId),
           receiverName: receiverName || 'Customer',
-          text: String(text).trim(),
+          text: trimmedText,
+          attachment: sanitizedAttachment,
           createdAt: new Date().toISOString(),
           readByWorkshop: true,
           readByIndustry: false,
@@ -229,6 +247,15 @@ export default async function handler(req, res) {
         await chats.insertOne(newMessage)
         // Clear typing status on send
         await presence.updateOne({ userId: user.id }, { $unset: { typingTo: '', typingAt: '' } })
+
+        // Background push notification to industry customer
+        void sendPushToUser(newMessage.receiverId, {
+          type: 'chat',
+          title: `New message from ${newMessage.senderName}`,
+          body: newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message'),
+          tag: `chat-${user.id}`,
+          url: `/industry/chats?workshopId=${encodeURIComponent(user.id)}&workshopName=${encodeURIComponent(newMessage.senderName)}`,
+        })
 
         return res.status(201).json({ ...newMessage, isSelf: true })
       }
@@ -244,7 +271,8 @@ export default async function handler(req, res) {
         senderId: user.id,
         senderName: user.name || 'Industry Customer',
         receiverName: workshopName || '',
-        text: String(text).trim(),
+        text: trimmedText,
+        attachment: sanitizedAttachment,
         createdAt: new Date().toISOString(),
         readByWorkshop: false,
         readByIndustry: true,
@@ -252,6 +280,15 @@ export default async function handler(req, res) {
       await chats.insertOne(newMessage)
       // Clear typing status on send
       await presence.updateOne({ userId: user.id }, { $unset: { typingTo: '', typingAt: '' } })
+
+      // Background push notification to workshop
+      void sendPushToUser(newMessage.workshopId, {
+        type: 'chat',
+        title: `New message from ${newMessage.senderName}`,
+        body: newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message'),
+        tag: `chat-${user.id}`,
+        url: `/workshop/chats?customerId=${encodeURIComponent(user.id)}&customerName=${encodeURIComponent(newMessage.senderName)}`,
+      })
 
       return res.status(201).json({ ...newMessage, isSelf: true })
     }
