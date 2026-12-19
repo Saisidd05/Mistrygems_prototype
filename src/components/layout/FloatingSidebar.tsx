@@ -215,42 +215,69 @@ export function FloatingSidebar() {
         </div>
       </aside>
 
-      {/* ─── Mobile Bottom Dock ────────────────────────────────────────────── */}
+      {/* ─── Mobile Native App Bottom Tab Bar (Play Store Ready) ────────────── */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-3 left-3 right-3 z-40 flex items-center justify-around rounded-full border border-[var(--mg-border-strong)] bg-[var(--mg-card)]/95 px-2 py-2 shadow-shell backdrop-blur-xl lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-[var(--mg-border-strong)] bg-[var(--mg-card)]/95 px-2 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl lg:hidden"
       >
         {mobilePrimaryItems.map(item => {
           const Icon = item.icon
           const isActive = location.pathname === item.path
+          const shortLabel = item.label.split(' ')[0]
           return (
             <NavLink
               key={item.path}
               to={item.path}
               aria-label={item.label}
-              className={cn(
-                'relative flex h-11 w-11 items-center justify-center rounded-full transition-colors',
-                isActive
-                  ? 'bg-[#111111] text-white dark:bg-[#22C3E6] dark:text-[#0A1128]'
-                  : 'text-[var(--mg-muted)]'
-              )}
+              className="flex flex-col items-center justify-center gap-0.5 min-w-[54px] py-0.5"
             >
-              <Icon size={19} strokeWidth={1.75} />
+              <motion.span
+                whileTap={{ scale: 0.84 }}
+                className="relative flex h-8 w-11 items-center justify-center rounded-full"
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="mobile-tab-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-full bg-[#111111] dark:bg-[#22C3E6]"
+                  />
+                )}
+                <Icon
+                  size={17}
+                  strokeWidth={1.85}
+                  className={cn(
+                    'relative z-10 transition-colors',
+                    isActive ? 'text-white dark:text-[#0A1128]' : 'text-[var(--mg-muted)]'
+                  )}
+                />
+              </motion.span>
+              <span
+                className={cn(
+                  'text-[10px] font-semibold tracking-tight transition-colors',
+                  isActive ? 'text-[var(--mg-text)]' : 'text-[var(--mg-muted)]'
+                )}
+              >
+                {shortLabel}
+              </span>
             </NavLink>
           )
         })}
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.84 }}
           onClick={() => setMobileMoreOpen(true)}
           aria-label="More navigation items"
-          className="relative flex h-11 w-11 items-center justify-center rounded-full text-[var(--mg-muted)] hover:bg-[var(--mg-surface-secondary)]"
+          className="relative flex flex-col items-center justify-center gap-0.5 min-w-[54px] py-0.5 text-[var(--mg-muted)]"
         >
-          <MoreHorizontal size={20} strokeWidth={1.75} />
+          <span className="flex h-8 w-11 items-center justify-center rounded-full hover:bg-[var(--mg-surface-secondary)]">
+            <MoreHorizontal size={18} strokeWidth={1.85} />
+          </span>
+          <span className="text-[10px] font-semibold tracking-tight">More</span>
           {unreadCount > 0 && (
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EF4444]" />
+            <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-[#EF4444]" />
           )}
-        </button>
+        </motion.button>
       </nav>
 
       {/* Mobile Overflow Sheet */}

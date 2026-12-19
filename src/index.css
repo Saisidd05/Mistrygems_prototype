@@ -29,6 +29,8 @@
     min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
   }
 
   #root {
@@ -359,7 +361,47 @@
 
 @media (max-width: 1023px) {
   .page-content {
-    padding: 1rem 1rem 5.5rem;
+    padding: 0.875rem 0.875rem 5.5rem;
+  }
+}
+
+/* Mobile Compact Sizing & Native Press Feedback (< 768px) */
+@media (max-width: 767px) {
+  html {
+    font-size: 13.5px;
+  }
+
+  .page-header {
+    gap: 0.625rem;
+    margin-bottom: 1rem;
+  }
+
+  .page-title {
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  .page-subtitle {
+    font-size: 0.75rem;
+  }
+
+  .mg-card,
+  .glass-card {
+    border-radius: 16px;
+  }
+
+  .mg-btn-primary,
+  .btn-glow,
+  .mg-btn-secondary,
+  .btn-outline {
+    padding: 0.5rem 0.95rem;
+    font-size: 0.8rem;
+  }
+
+  button:active:not(:disabled),
+  a:active {
+    transform: scale(0.95);
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 

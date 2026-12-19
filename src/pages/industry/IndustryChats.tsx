@@ -51,7 +51,8 @@ export function IndustryChats() {
   const { showToast } = useToast()
   const [searchParams] = useSearchParams()
   const [activeWorkshop, setActiveWorkshop] = useState<Workshop | null>(null)
-  const { setViewingConversation, threads: notificationThreads } = useChatNotificationCenter()
+  const { setViewingConversation, threads: notificationThreads, playNotificationSound, triggerNotification } = useChatNotificationCenter()
+  const lastMsgCountRef = useRef<number>(0)
 
   const [workshops, setWorkshops] = useState<Workshop[]>([])
   const [loadingWorkshops, setLoadingWorkshops] = useState(true)
@@ -147,6 +148,24 @@ export function IndustryChats() {
         if (res.ok && !cancelled) {
           const resData = await res.json()
           const msgs: ChatMessage[] = Array.isArray(resData) ? resData : (resData?.messages ?? [])
+          if (!firstRun && msgs.length > lastMsgCountRef.current) {
+            const latest = msgs[msgs.length - 1]
+            if (latest && !latest.isSelf) {
+              if (document.hidden) {
+                triggerNotification({
+                  id: `chat-active-${latest.id}`,
+                  title: activeWorkshop!.name || 'New message',
+                  message: latest.text || 'Sent you a new message',
+                  route: `/industry/chats?workshopId=${encodeURIComponent(activeWorkshop!.id)}&workshopName=${encodeURIComponent(activeWorkshop!.name)}`,
+                  actionLabel: 'Open Chat →',
+                  tag: `chat-${latest.id}`,
+                })
+              } else {
+                playNotificationSound()
+              }
+            }
+          }
+          lastMsgCountRef.current = msgs.length
           setMessages(msgs)
           if (resData && typeof resData === 'object' && !Array.isArray(resData)) {
             setIsOnline(Boolean(resData.isOnline))
@@ -176,7 +195,7 @@ export function IndustryChats() {
       cancelled = true
       window.clearInterval(refreshTimer)
     }
-  }, [activeWorkshop])
+  }, [activeWorkshop, playNotificationSound, triggerNotification])
 
   useEffect(() => {
     setViewingConversation(activeWorkshop?.id ?? null)

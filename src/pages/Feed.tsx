@@ -8,6 +8,7 @@ import { GlassCard } from '../components/ui/GlassCard'
 import { GlowButton } from '../components/ui/GlowButton'
 import { Modal } from '../components/ui/Modal'
 import { useToast } from '../components/ui/Toast'
+import { useChatNotificationCenter } from '../context/ChatNotificationContext'
 import { formatCurrency } from '../lib/utils'
 
 interface FeedRequirement {
@@ -251,6 +252,7 @@ function QuoteModal({ requirement, onClose }: QuoteModalProps) {
 export function Feed() {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { triggerNotification } = useChatNotificationCenter()
   const [requirements, setRequirements] = useState<FeedRequirement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -286,7 +288,7 @@ export function Feed() {
     try { const response = await fetch('/api/quotations', { headers: { Authorization: `Bearer ${getToken()}` } }); if (response.ok) setSubmitted(await response.json()) } catch { /* Keep current list on temporary failures. */ }
   }, [])
   useEffect(() => { void loadFeed(); void loadSubmitted(); const timer = window.setInterval(() => { void loadFeed(); void loadSubmitted() }, 30000); return () => window.clearInterval(timer) }, [loadFeed, loadSubmitted])
-  useEffect(() => { submitted.forEach(q => { const previous = previousStatuses.current[q.id]; if (previous && previous !== q.status) { const message = `Your quotation for ${q.requirementTitle} was ${q.status.toLowerCase()}.`; showToast(message, q.status === 'Accepted' ? 'success' : 'warning'); if ('Notification' in window && Notification.permission === 'granted') new Notification('Mistry Gems', { body: message }) } previousStatuses.current[q.id] = q.status }) }, [submitted, showToast])
+  useEffect(() => { submitted.forEach(q => { const previous = previousStatuses.current[q.id]; if (previous && previous !== q.status) { const message = `Your quotation for ${q.requirementTitle} was ${q.status.toLowerCase()}.`; showToast(message, q.status === 'Accepted' ? 'success' : 'warning'); triggerNotification({ id: `quote-${q.id}-${q.status}`, title: `Quotation ${q.status}`, message, route: '/workshop/quotations', actionLabel: 'View Quotations →', tag: `quote-${q.id}-${q.status}` }) } previousStatuses.current[q.id] = q.status }) }, [submitted, showToast, triggerNotification])
   useEffect(() => {
     if (!attachmentPreview) return
     const handleKey = (event: KeyboardEvent) => {

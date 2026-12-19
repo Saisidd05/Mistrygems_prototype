@@ -54,9 +54,15 @@ export function useChatNotifications(senderName: string | null) {
           const body = msg.text.length > 80 ? msg.text.slice(0, 80) + '…' : msg.text
 
           try {
+            if (localStorage.getItem('mistry-chat-sound') !== 'off') {
+              const audio = new Audio('/notification-sound.mp3')
+              audio.volume = 0.85
+              void audio.play().catch(() => {})
+            }
             const notification = new Notification(title, {
               body,
-              icon: '/favicon.ico',
+              icon: '/logo-icon.png',
+              badge: '/logo-icon.png',
               tag: `chat-${msg.id}`, // deduplicates if fired multiple times
               silent: false,
             })

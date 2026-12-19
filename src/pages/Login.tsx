@@ -67,15 +67,42 @@ export function Login() {
   }
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4 sm:p-6 text-[#242522]"
-      style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
-    >
-      <div className="w-full max-w-md rounded-2xl overflow-hidden shadow-2xl border border-[#E9E7E0] bg-white">
+    <div className="min-h-[100dvh] flex flex-col md:flex-row md:items-center md:justify-center md:p-6 bg-[#121315] md:bg-[linear-gradient(135deg,#99D6F2_0%,#EFE6FC_50%,#FFB58A_100%)] text-[#242522]">
+      {/* Mobile-Only Native App Top Hero Header (Play Store App Experience) */}
+      <div className="md:hidden relative flex flex-col items-center justify-center px-6 pt-[max(2.75rem,env(safe-area-inset-top))] pb-7 text-center text-white overflow-hidden">
+        <div
+          className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-48 w-72 rounded-full opacity-35 blur-3xl"
+          style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
+        />
+        <motion.button
+          type="button"
+          layoutId="mg-brand-logo-mobile"
+          onClick={() => navigate('/')}
+          whileTap={{ scale: 0.94 }}
+          aria-label="Go to Mistry Gems Home"
+          className="relative z-10 h-14 w-14 rounded-2xl bg-[#1C1E22] p-2.5 flex items-center justify-center mb-3 shadow-xl ring-1 ring-[#B89347]/60"
+        >
+          <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
+        </motion.button>
+        <h1 className="relative z-10 font-heading text-2xl font-extrabold tracking-tight text-white">
+          Mistry <span className="text-[#C9A255]">Gems</span>
+        </h1>
+        <p className="relative z-10 text-xs text-white/70 mt-1">
+          {loginType === 'industry' ? 'Industry Procurement Mobile App' : 'Smart Workshop Mobile App'}
+        </p>
+      </div>
+
+      {/* Responsive Container: Mobile Native Bottom Sheet / Desktop Centered Card */}
+      <div className="flex-1 md:flex-none w-full md:max-w-md rounded-t-[32px] md:rounded-2xl overflow-hidden shadow-2xl border-t md:border border-[#E9E7E0] bg-white">
+        {/* Mobile Sheet Handle */}
+        <div className="md:hidden flex justify-center pt-3 pb-1">
+          <div className="h-1.5 w-12 rounded-full bg-black/15" />
+        </div>
+
         {/* Form Panel */}
-        <div className="p-8 sm:p-10 flex flex-col justify-center bg-white text-[#242522]">
-          {/* Brand Header */}
-          <div className="flex flex-col items-center text-center mb-6">
+        <div className="px-6 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:p-10 flex flex-col justify-center bg-white text-[#242522]">
+          {/* Desktop Brand Header */}
+          <div className="hidden md:flex flex-col items-center text-center mb-6">
             <motion.button
               type="button"
               layoutId="mg-brand-logo"
@@ -92,6 +119,14 @@ export function Login() {
             <h1 className="text-2xl font-bold font-sora text-[#242522]">Welcome back</h1>
             <p className="text-xs text-[#777970] mt-1">
               Sign in to your {loginType === 'industry' ? 'Industry' : 'Workshop'} account
+            </p>
+          </div>
+
+          {/* Mobile Welcome Subheading inside Sheet */}
+          <div className="md:hidden mb-5">
+            <h2 className="text-xl font-extrabold font-heading text-[#141517]">Welcome back</h2>
+            <p className="text-xs text-[#52565E] mt-0.5">
+              Sign in to continue to your {loginType === 'industry' ? 'Industry' : 'Workshop'} workspace
             </p>
           </div>
 

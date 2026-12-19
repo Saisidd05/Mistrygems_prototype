@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { Bell, CheckCheck, X } from 'lucide-react'
+import { Bell, BellRing, CheckCheck, X } from 'lucide-react'
 import { useAppData } from '../../context/AppDataContext'
 import { ChatSoundButton, useChatNotificationCenter } from '../../context/ChatNotificationContext'
 
@@ -10,7 +10,13 @@ interface Props {
 export function NotificationPanel({ onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
   const { notifications, markNotificationRead } = useAppData()
-  const { threads, openChat } = useChatNotificationCenter()
+  const {
+    threads,
+    openChat,
+    notificationPermission,
+    requestNotificationPermission,
+    triggerNotification,
+  } = useChatNotificationCenter()
   const chatNotifications = threads.filter(thread => thread.unread > 0)
 
   useEffect(() => {
@@ -21,6 +27,25 @@ export function NotificationPanel({ onClose }: Props) {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [onClose])
 
+  const handleEnablePopups = async () => {
+    const result = await requestNotificationPermission()
+    if (result === 'granted') {
+      triggerNotification({
+        title: 'Notifications Enabled',
+        message: 'Pop-up alerts and notification sound are now active.',
+        tag: 'mistry-notif-enabled',
+      })
+    }
+  }
+
+  const handleTestNotification = () => {
+    triggerNotification({
+      title: 'Mistry Gems Alert',
+      message: 'Pop-up notifications and your custom sound are working.',
+      tag: `mistry-test-${Date.now()}`,
+    })
+  }
+
   return (
     <div ref={panelRef} className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[#323232]/20 shadow-2xl" style={{ background: 'rgba(239,233,228,0.98)', backdropFilter: 'blur(20px)' }}>
       <div className="flex items-center justify-between border-b border-[#323232]/15 px-4 py-3">
@@ -28,8 +53,39 @@ export function NotificationPanel({ onClose }: Props) {
           <Bell size={15} className="text-[#323232]" />
           <span className="text-sm font-semibold text-[#323232]">Notifications</span>
         </div>
-        <div className="flex items-center gap-1"><ChatSoundButton /><button type="button" onClick={onClose} className="text-[#5C5753] transition-colors hover:text-[#323232]" aria-label="Close notifications"><X size={14} /></button></div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleTestNotification}
+            className="rounded-full p-1.5 text-[#5C5753] transition-colors hover:bg-[#323232]/10 hover:text-[#323232]"
+            title="Test notification popup & sound"
+            aria-label="Test notification popup and sound"
+          >
+            <BellRing size={14} />
+          </button>
+          <ChatSoundButton />
+          <button type="button" onClick={onClose} className="text-[#5C5753] transition-colors hover:text-[#323232]" aria-label="Close notifications"><X size={14} /></button>
+        </div>
       </div>
+
+      {notificationPermission === 'default' && (
+        <div className="flex items-center justify-between gap-2 border-b border-[#323232]/15 bg-[#323232]/5 px-4 py-2.5">
+          <span className="text-[11px] font-medium text-[#323232]">Enable browser pop-up alerts</span>
+          <button
+            type="button"
+            onClick={() => void handleEnablePopups()}
+            className="shrink-0 rounded-full bg-[#121315] px-2.5 py-1 text-[10px] font-bold text-white transition-opacity hover:opacity-90"
+          >
+            Enable
+          </button>
+        </div>
+      )}
+
+      {notificationPermission === 'denied' && (
+        <div className="border-b border-[#323232]/15 bg-amber-500/10 px-4 py-2 text-[11px] text-[#5C5753]">
+          Browser pop-ups are blocked. Allow notifications in site settings; in-app pop-ups &amp; sound remain active.
+        </div>
+      )}
 
       <div className="max-h-80 overflow-y-auto">
         {notifications.length === 0 && chatNotifications.length === 0 ? (
