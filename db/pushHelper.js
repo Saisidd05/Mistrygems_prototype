@@ -1,10 +1,19 @@
-import { createRequire } from 'module'
 import { getDatabase } from './mongodb.js'
 
-const require = createRequire(import.meta.url)
-const webpush = require('web-push')
-
 let cachedKeys = null
+let cachedWebPush = null
+
+async function getWebPush() {
+  if (cachedWebPush) return cachedWebPush
+  try {
+    const mod = await import('web-push')
+    cachedWebPush = mod.default || mod
+    return cachedWebPush
+  } catch (err) {
+    console.error('web-push unavailable (non-fatal):', err?.message || err)
+    return null
+  }
+}
 
 /**
  * Returns the VAPID keypair (prefers env vars VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY,
@@ -12,6 +21,9 @@ let cachedKeys = null
  * Web Push works out of the box without manual key setup).
  */
 export async function getVapidKeys() {
+  const webpush = await getWebPush()
+  if (!webpush) return { publicKey: '', privateKey: '' }
+
   if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
     const keys = {
       publicKey: process.env.VAPID_PUBLIC_KEY.trim(),
@@ -51,7 +63,6 @@ export async function getVapidKeys() {
       })
       cachedKeys = generated
     } catch {
-      // Handle race condition if another cold-start created it simultaneously
       const refetched = await config.findOne({ _id: 'vapid_keys' })
       cachedKeys = refetched?.publicKey
         ? { publicKey: refetched.publicKey, privateKey: refetched.privateKey }
@@ -74,7 +85,11 @@ export async function getVapidKeys() {
 export async function sendPushToUser(targetUserId, payload) {
   if (!targetUserId) return
   try {
-    await getVapidKeys()
+    const webpush = await getWebPush()
+    if (!webpush) return
+    const keys = await getVapidKeys()
+    if (!keys.publicKey || !keys.privateKey) return
+
     const db = await getDatabase()
     const subsCollection = db.collection('push_subscriptions')
     const subscriptions = await subsCollection

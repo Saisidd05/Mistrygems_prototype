@@ -72,25 +72,34 @@ export default async function handler(req, res) {
 
       // Workshop: list all unique conversation threads
       if (workshopUser && threads === '1') {
+        const workshopOrClauses = [
+          { workshopId: user.id },
+          { senderId: user.id },
+          { receiverId: user.id },
+        ]
+        if (user.workshopId && user.workshopId !== user.id) {
+          workshopOrClauses.push({ workshopId: user.workshopId })
+        }
         const allMessages = await chats
-          .find({ workshopId: user.id })
+          .find({ $or: workshopOrClauses })
           .sort({ createdAt: -1 })
           .toArray()
 
         const threadMap = {}
         for (const msg of allMessages) {
-          const cid = msg.senderId === user.id ? msg.receiverId : msg.senderId
-          if (!cid) continue
+          const isFromMe = msg.senderId === user.id || (user.workshopId && msg.senderId === user.workshopId)
+          const cid = isFromMe ? (msg.receiverId || msg.userId) : msg.senderId
+          if (!cid || cid === user.id) continue
           if (!threadMap[cid]) {
             threadMap[cid] = {
               customerId: cid,
-              customerName: msg.senderId === user.id ? (msg.receiverName || cid) : (msg.senderName || cid),
+              customerName: isFromMe ? (msg.receiverName || cid) : (msg.senderName || cid),
               lastMessage: msg.text || (msg.attachment?.name ? `📎 ${msg.attachment.name}` : ''),
               lastAt: msg.createdAt,
               unread: 0,
             }
           }
-          if (!msg.readByWorkshop && msg.senderId !== user.id) {
+          if (!msg.readByWorkshop && !isFromMe) {
             threadMap[cid].unread += 1
           }
         }
@@ -138,19 +147,22 @@ export default async function handler(req, res) {
       // Workshop: messages with a specific industry customer
       if (workshopUser && customerId) {
         const targetId = String(customerId)
+        const workshopIds = [user.id]
+        if (user.workshopId && user.workshopId !== user.id) workshopIds.push(user.workshopId)
         const messages = await chats
           .find({
-            workshopId: user.id,
             $or: [
-              { senderId: targetId },
-              { senderId: user.id, receiverId: targetId },
+              { workshopId: { $in: workshopIds }, senderId: targetId },
+              { workshopId: { $in: workshopIds }, senderId: { $in: workshopIds }, receiverId: targetId },
+              { senderId: targetId, receiverId: { $in: workshopIds } },
+              { senderId: { $in: workshopIds }, receiverId: targetId },
             ],
           })
           .sort({ createdAt: 1 })
           .toArray()
 
         await chats.updateMany(
-          { workshopId: user.id, senderId: targetId, readByWorkshop: { $ne: true } },
+          { workshopId: { $in: workshopIds }, senderId: targetId, readByWorkshop: { $ne: true } },
           { $set: { readByWorkshop: true } }
         )
 
