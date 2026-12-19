@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mistry-gems-v2'
-const APP_SHELL = ['/', '/manifest.json', '/logo-icon.png', '/notification-sound.mp3']
+const CACHE_NAME = 'mistry-gems-v4'
+const APP_SHELL = ['/', '/manifest.json', '/logo-icon.png', '/notification-sound.mp3', '/call-ringtone.mp3']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -15,9 +15,59 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// Handle background Web Push notifications (even when the user is NOT on the website)
+self.addEventListener('push', (event) => {
+  let payload = {}
+  try {
+    payload = event.data ? event.data.json() : {}
+  } catch {
+    payload = { title: 'Mistry Gems', body: event.data ? event.data.text() : 'You have a new alert.' }
+  }
+
+  const isIncomingCall = payload.type === 'incoming-call'
+  const title = payload.title || (isIncomingCall ? 'Incoming Call' : 'Mistry Gems')
+  const options = {
+    body: payload.body || (isIncomingCall ? 'Someone is calling you on Mistry Gems' : 'New notification'),
+    icon: '/logo-icon.png',
+    badge: '/logo-icon.png',
+    tag: payload.tag || (isIncomingCall ? `call-${payload.callId || Date.now()}` : 'mistry-gems-push'),
+    renotify: true,
+    requireInteraction: isIncomingCall,
+    silent: false,
+    vibrate: isIncomingCall ? [300, 150, 300, 150, 300, 150, 300] : [180, 100, 180],
+    data: {
+      url: payload.url || '/',
+      type: payload.type || 'alert',
+      callId: payload.callId || null,
+    },
+    ...(isIncomingCall
+      ? {
+          actions: [
+            { action: 'accept', title: 'Accept Call' },
+            { action: 'decline', title: 'Decline' },
+          ],
+        }
+      : {}),
+  }
+
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
 self.addEventListener('notificationclick', (event) => {
+  const data = event.notification.data || {}
+  const action = event.action
   event.notification.close()
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/'
+
+  let targetUrl = data.url || '/'
+  if (data.type === 'incoming-call' && data.callId) {
+    const sep = targetUrl.includes('?') ? '&' : '?'
+    if (action === 'decline') {
+      targetUrl = `${targetUrl}${sep}callAction=decline`
+    } else if (action === 'accept') {
+      targetUrl = `${targetUrl}${sep}callAction=accept`
+    }
+  }
+
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
