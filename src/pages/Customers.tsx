@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Plus, Search } from 'lucide-react'
 import { useAppData } from '../context/AppDataContext'
 import { CustomerCard } from '../components/ui/CustomerCard'
@@ -10,8 +11,32 @@ import { useToast } from '../components/ui/Toast'
 import type { Customer } from '../lib/data'
 
 export function Customers() {
+  const navigate = useNavigate()
   const { customers, addCustomer, updateCustomer, deleteCustomer } = useAppData()
   const { showToast } = useToast()
+
+  const handleOpenChat = async (cust: Customer) => {
+    let peerId = cust.industryCompanyId || cust.id
+    let peerName = cust.name || cust.company || 'Customer'
+    try {
+      const saved = sessionStorage.getItem('mistry-auth') ?? localStorage.getItem('mistry-auth')
+      const token = saved ? (JSON.parse(saved)?.token ?? '') : ''
+      if (token && !cust.industryCompanyId && cust.email) {
+        const res = await fetch(
+          `/api/chat?resolveCustomer=1&email=${encodeURIComponent(cust.email)}&customerId=${encodeURIComponent(cust.id)}&name=${encodeURIComponent(peerName)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        if (res.ok) {
+          const data = await res.json()
+          if (data?.peerId) peerId = data.peerId
+          if (data?.peerName) peerName = data.peerName
+        }
+      }
+    } catch {
+      // fall back to customer id
+    }
+    navigate(`/workshop/chats?customerId=${encodeURIComponent(peerId)}&customerName=${encodeURIComponent(peerName)}`)
+  }
 
   const [search, setSearch] = useState('')
   const [openModal, setOpenModal] = useState(false)
@@ -110,6 +135,7 @@ export function Customers() {
               totalJobs={cust.totalJobs}
               totalRevenue={cust.totalRevenue}
               delay={Math.min(idx * 0.05, 0.3)}
+              onChat={() => void handleOpenChat(cust)}
               onEdit={() => {
                 setEditingCustomer(cust)
                 setOpenModal(true)

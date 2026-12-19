@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Pencil, Trash2 } from 'lucide-react'
+import { Mail, MessageCircle, Phone, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { StatusChip } from './StatusChip'
 
 export interface CustomerCardProps {
@@ -12,6 +12,7 @@ export interface CustomerCardProps {
   city?: string
   totalJobs: number
   totalRevenue: number
+  onChat?: () => void
   onEdit?: () => void
   onDelete?: () => void
   delay?: number
@@ -26,6 +27,7 @@ export function CustomerCard({
   city,
   totalJobs,
   totalRevenue,
+  onChat,
   onEdit,
   onDelete,
   delay = 0,
@@ -96,28 +98,44 @@ export function CustomerCard({
           </div>
         </div>
 
-        {(onEdit || onDelete) && (
-          <div className="flex items-center justify-end gap-2 pt-1 border-t border-[var(--mg-border)]">
-            {onEdit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--mg-text)] hover:bg-[var(--mg-surface-secondary)] transition-colors"
-              >
-                <Pencil size={13} strokeWidth={1.75} />
-                Edit
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
-              >
-                <Trash2 size={13} strokeWidth={1.75} />
-                Delete
-              </button>
-            )}
+        {(onChat || onEdit || onDelete) && (
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--mg-border)]">
+            <div>
+              {onChat && (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={onChat}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1F4D] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#0284C7]"
+                >
+                  <MessageCircle size={13} strokeWidth={2} />
+                  Chat
+                </motion.button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--mg-text)] hover:bg-[var(--mg-surface-secondary)] transition-colors"
+                >
+                  <Pencil size={13} strokeWidth={1.75} />
+                  Edit
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
+                >
+                  <Trash2 size={13} strokeWidth={1.75} />
+                  Delete
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

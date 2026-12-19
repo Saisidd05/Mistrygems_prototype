@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import { getDatabase } from '../db/mongodb.js'
+import { getDatabase, getIndustryDatabase } from '../db/mongodb.js'
 import { sendPushToUser } from '../db/pushHelper.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'mistry-gems-local-secret-key-12345'
@@ -44,7 +44,31 @@ export default async function handler(req, res) {
 
     // ── GET ─────────────────────────────────────────────────────────────────
     if (req.method === 'GET') {
-      const { workshopId, customerId, threads } = req.query || {}
+      const { workshopId, customerId, threads, resolveCustomer, email, name } = req.query || {}
+
+      // Resolve a workshop customer card (by email or existing id) to a registered industry user id
+      if (workshopUser && resolveCustomer === '1') {
+        const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+        if (cleanEmail) {
+          const emailRegex = new RegExp(`^${cleanEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
+          const industryDb = await getIndustryDatabase().catch(() => null)
+          const matchedIndustry =
+            (industryDb ? await industryDb.collection('users').findOne({ email: emailRegex }) : null) ||
+            (await db.collection('users').findOne({ email: emailRegex }))
+          if (matchedIndustry) {
+            const peerId = String(matchedIndustry.id || matchedIndustry._id)
+            const peerName = String(
+              matchedIndustry.companyName || matchedIndustry.name || name || 'Industry Customer'
+            )
+            return res.status(200).json({ peerId, peerName, registered: true })
+          }
+        }
+        return res.status(200).json({
+          peerId: String(customerId || ''),
+          peerName: String(name || 'Customer'),
+          registered: false,
+        })
+      }
 
       // Workshop: list all unique conversation threads
       if (workshopUser && threads === '1') {
