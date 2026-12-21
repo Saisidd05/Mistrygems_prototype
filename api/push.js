@@ -38,11 +38,16 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Valid PushSubscription object is required.' })
       }
 
+      const userIds = Array.from(
+        new Set([user.id, user.companyId, user.workshopId].filter(Boolean).map(String))
+      )
+
       await subs.updateOne(
         { endpoint: String(subscription.endpoint) },
         {
           $set: {
             userId: user.id,
+            userIds,
             accountType: user.accountType || 'workshop',
             endpoint: String(subscription.endpoint),
             subscription,

@@ -88,21 +88,36 @@ function buildSafeRoomId(callId: string) {
 
 function buildCallIframeUrl(callId: string, callType: CallType, displayName: string) {
   const room = buildSafeRoomId(callId)
+  if (callType === 'audio') {
+    const params = new URLSearchParams({
+      room,
+      miconly: '1',
+      vd: '0',
+      autostart: '1',
+      cleanoutput: '1',
+      transparent: '1',
+      noheader: '1',
+      nopreview: '1',
+      nofileshare: '1',
+      nochat: '1',
+      label: displayName.slice(0, 24),
+    })
+    return `https://vdo.ninja/?${params.toString()}`
+  }
+
+  // Video call: enable webcam + two-way video grid + self-view without cleanoutput hiding video
   const params = new URLSearchParams({
     room,
+    webcam: '1',
     autostart: '1',
-    cleanoutput: '1',
     transparent: '1',
     noheader: '1',
-    nopreview: '1',
     nofileshare: '1',
     nochat: '1',
+    showself: '1',
+    grid: '1',
     label: displayName.slice(0, 24),
   })
-  if (callType === 'audio') {
-    params.set('miconly', '1')
-    params.set('vd', '0')
-  }
   return `https://vdo.ninja/?${params.toString()}`
 }
 
@@ -125,8 +140,8 @@ async function subscribeBrowserToBackgroundPush() {
   if (!token) return
 
   try {
-    const reg = await navigator.serviceWorker.register('/sw.js').catch(() => navigator.serviceWorker.ready)
-    const readyReg = reg || (await navigator.serviceWorker.ready)
+    await navigator.serviceWorker.register('/sw.js').catch(() => {})
+    const readyReg = await navigator.serviceWorker.ready
     if (!readyReg?.pushManager) return
 
     const keyRes = await fetch('/api/push')
@@ -134,12 +149,23 @@ async function subscribeBrowserToBackgroundPush() {
     const { publicKey } = await keyRes.json()
     if (!publicKey) return
 
+    const appServerKey = urlBase64ToUint8Array(publicKey)
     let subscription = await readyReg.pushManager.getSubscription()
     if (!subscription) {
-      subscription = await readyReg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      })
+      try {
+        subscription = await readyReg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey,
+        })
+      } catch {
+        // Retry once after clearing any stale subscription with a mismatched VAPID key
+        const stale = await readyReg.pushManager.getSubscription().catch(() => null)
+        if (stale) await stale.unsubscribe().catch(() => {})
+        subscription = await readyReg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey,
+        })
+      }
     }
 
     await fetch('/api/push', {
@@ -855,10 +881,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                     ref={callIframeRef}
                     src={callIframeUrl}
                     title="Mistry Gems Live Call"
-                    allow="camera; microphone; autoplay; fullscreen; speaker-selection"
+                    allow="camera *; microphone *; autoplay *; fullscreen *; display-capture *; speaker-selection *"
+                    allowFullScreen
                     className={
                       activeCall.callType === 'video'
-                        ? 'absolute inset-0 h-full w-full border-0'
+                        ? 'absolute inset-0 z-10 h-full w-full border-0'
                         : 'pointer-events-none absolute bottom-0 right-0 h-1 w-1 opacity-0 border-0'
                     }
                   />

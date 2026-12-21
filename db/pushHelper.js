@@ -92,8 +92,9 @@ export async function sendPushToUser(targetUserId, payload) {
 
     const db = await getDatabase()
     const subsCollection = db.collection('push_subscriptions')
+    const target = String(targetUserId)
     const subscriptions = await subsCollection
-      .find({ userId: String(targetUserId) })
+      .find({ $or: [{ userId: target }, { userIds: target }] })
       .toArray()
 
     if (!subscriptions.length) return
