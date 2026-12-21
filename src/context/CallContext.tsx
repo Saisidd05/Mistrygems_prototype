@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Camera,
+  Copy,
+  ExternalLink,
   Mic,
   MicOff,
   Phone,
@@ -86,36 +88,37 @@ function buildSafeRoomId(callId: string) {
   return `MG${callId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 26)}`
 }
 
-function buildCallIframeUrl(callId: string, callType: CallType, displayName: string) {
-  const room = buildSafeRoomId(callId)
-  if (callType === 'audio') {
-    const params = new URLSearchParams({
-      room,
-      miconly: '1',
-      vd: '0',
-      autostart: '1',
-      cleanoutput: '1',
-      transparent: '1',
-      noheader: '1',
-      nopreview: '1',
-      nofileshare: '1',
-      nochat: '1',
-      label: displayName.slice(0, 24),
-    })
-    return `https://vdo.ninja/?${params.toString()}`
-  }
+function buildVideoMeetingUrl(callId: string, displayName: string) {
+  const room = `MistryGemsMeet${callId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 22)}`
+  const hashParams = [
+    `userInfo.displayName=${encodeURIComponent(JSON.stringify(displayName.slice(0, 32)))}`,
+    'config.prejoinPageEnabled=false',
+    'config.startWithAudioMuted=false',
+    'config.startWithVideoMuted=false',
+    'config.disableDeepLinking=true',
+    'interfaceConfig.SHOW_JITSI_WATERMARK=false',
+    'interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false',
+    'interfaceConfig.MOBILE_APP_PROMO=false',
+  ].join('&')
+  return `https://meet.ffmuc.net/${room}#${hashParams}`
+}
 
-  // Video call: enable webcam + two-way video grid + self-view without cleanoutput hiding video
+function buildCallIframeUrl(callId: string, callType: CallType, displayName: string) {
+  if (callType === 'video') {
+    return buildVideoMeetingUrl(callId, displayName)
+  }
+  const room = buildSafeRoomId(callId)
   const params = new URLSearchParams({
     room,
-    webcam: '1',
+    miconly: '1',
+    vd: '0',
     autostart: '1',
+    cleanoutput: '1',
     transparent: '1',
     noheader: '1',
+    nopreview: '1',
     nofileshare: '1',
     nochat: '1',
-    showself: '1',
-    grid: '1',
     label: displayName.slice(0, 24),
   })
   return `https://vdo.ninja/?${params.toString()}`
@@ -821,53 +824,81 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
-              className="relative flex h-[min(86vh,720px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/60 text-[#111111] shadow-2xl"
+              className={`relative flex w-full flex-col overflow-hidden rounded-3xl border border-white/60 text-[#111111] shadow-2xl ${
+                activeCall.callType === 'video' && activeCall.status === 'connected'
+                  ? 'h-[min(92vh,820px)] max-w-6xl'
+                  : 'h-[min(86vh,720px)] max-w-4xl'
+              }`}
             >
-              {/* Top status bar */}
+              {/* Top status bar (solid branded Meet header for live Video Meeting, floating for Voice/Ringing) */}
               <div
-                className={`absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-5 py-4 ${
+                className={`z-20 flex items-center justify-between gap-3 px-5 py-3.5 ${
                   activeCall.callType === 'video' && activeCall.status === 'connected'
-                    ? 'bg-gradient-to-b from-black/55 to-transparent text-white'
-                    : 'bg-gradient-to-b from-white/50 to-transparent text-[#111111]'
+                    ? 'border-b border-[#111111]/10 bg-white/75 backdrop-blur-md text-[#111111]'
+                    : 'absolute left-0 right-0 top-0 bg-gradient-to-b from-white/50 to-transparent text-[#111111]'
                 }`}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <img src="/logo-icon.png" alt="Mistry Gems" className="h-5 w-5 rounded-md bg-white/90 p-0.5 object-contain shadow-sm" />
-                    <span
-                      className="text-[10px] font-extrabold uppercase tracking-wider"
-                      style={{ color: activeCall.callType === 'video' && activeCall.status === 'connected' ? '#E0F2FE' : '#0B1F4D' }}
-                    >
-                      Mistry Gems
+                    <img src="/logo-icon.png" alt="Mistry Gems" className="h-5 w-5 rounded-md bg-white/95 p-0.5 object-contain shadow-sm" />
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B1F4D]">
+                      {activeCall.callType === 'video' ? 'Mistry Gems Meet' : 'Mistry Gems'}
                     </span>
                   </div>
-                  <h3
-                    className="mt-0.5 font-heading text-base font-extrabold"
-                    style={{ color: activeCall.callType === 'video' && activeCall.status === 'connected' ? '#FFFFFF' : '#111111' }}
-                  >
+                  <h3 className="mt-0.5 truncate font-heading text-base font-extrabold" style={{ color: '#111111' }}>
                     {activeCall.peerName}
                   </h3>
-                  <p
-                    className={`text-xs font-semibold ${
-                      activeCall.callType === 'video' && activeCall.status === 'connected'
-                        ? 'text-sky-200'
-                        : 'text-[#0B1F4D]'
-                    }`}
-                  >
+                  <p className="text-xs font-semibold text-[#0B1F4D]">
                     {activeCall.status === 'ringing'
                       ? 'Ringing…'
-                      : `${activeCall.callType === 'video' ? 'Video' : 'Voice'} Call · ${formatDuration(elapsedSeconds)}`}
+                      : `${activeCall.callType === 'video' ? 'Live Video Meeting' : 'Voice Call'} · ${formatDuration(elapsedSeconds)}`}
                   </p>
                 </div>
-                <span
-                  className={`rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md ${
-                    activeCall.callType === 'video' && activeCall.status === 'connected'
-                      ? 'border-white/25 bg-black/40 text-white'
-                      : 'border-[#111111]/15 bg-white/70 text-[#111111]'
-                  }`}
-                >
-                  {activeCall.callType === 'video' ? 'Video Call' : 'Voice Call'}
-                </span>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeCall.callType === 'video' && activeCall.status === 'connected' && callIframeUrl && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const shareLink = callIframeUrl.split('#')[0]
+                          void navigator.clipboard?.writeText(shareLink).then(() => {
+                            showToast('Meeting link copied! Share it to invite others.', 'success')
+                          }).catch(() => {})
+                        }}
+                        className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#111111] transition-colors hover:bg-white"
+                        title="Copy meeting link"
+                      >
+                        <Copy size={12} />
+                        <span>Copy Link</span>
+                      </button>
+                      <a
+                        href={callIframeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#111111]/15 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#111111] transition-colors hover:bg-white"
+                        title="Open meeting in full tab"
+                      >
+                        <ExternalLink size={12} />
+                        <span className="hidden sm:inline">Full Tab</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => void endCall(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-red-500 px-4 py-1.5 text-xs font-bold text-white shadow-md transition-colors hover:bg-red-600"
+                        title="End meeting"
+                      >
+                        <PhoneOff size={14} />
+                        <span>End Meeting</span>
+                      </button>
+                    </>
+                  )}
+                  {!(activeCall.callType === 'video' && activeCall.status === 'connected') && (
+                    <span className="rounded-full border border-[#111111]/15 bg-white/70 px-3 py-1 text-[11px] font-bold text-[#111111] backdrop-blur-md">
+                      {activeCall.callType === 'video' ? 'Video Meeting' : 'Voice Call'}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Main media stage */}
@@ -875,17 +906,17 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                 className="relative flex flex-1 items-center justify-center"
                 style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
               >
-                {/* Live global-TURN WebRTC audio/video room once answered */}
+                {/* Live Google Meet-style Jitsi Video Meeting (for video) or VDO.Ninja audio room (for voice) */}
                 {callIframeUrl && (
                   <iframe
                     ref={callIframeRef}
                     src={callIframeUrl}
-                    title="Mistry Gems Live Call"
+                    title={activeCall.callType === 'video' ? 'Mistry Gems Video Meeting' : 'Mistry Gems Voice Call'}
                     allow="camera *; microphone *; autoplay *; fullscreen *; display-capture *; speaker-selection *"
                     allowFullScreen
                     className={
                       activeCall.callType === 'video'
-                        ? 'absolute inset-0 z-10 h-full w-full border-0'
+                        ? 'absolute inset-0 z-10 h-full w-full border-0 bg-[#121315]'
                         : 'pointer-events-none absolute bottom-0 right-0 h-1 w-1 opacity-0 border-0'
                     }
                   />
@@ -918,48 +949,50 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
-              {/* Bottom Controls Bar */}
-              <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-4">
-                <button
-                  type="button"
-                  onClick={toggleMic}
-                  className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
-                    micMuted
-                      ? 'border-red-500/50 bg-red-500 text-white'
-                      : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
-                  }`}
-                  title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
-                  aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
-                >
-                  {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
-                </button>
-
-                {activeCall.callType === 'video' && (
+              {/* Bottom Controls Bar (hidden during live Video Meeting since Jitsi Meet provides native GMeet controls: mic, cam, screen share, tile view, chat, raise hand) */}
+              {!(activeCall.callType === 'video' && activeCall.status === 'connected') && (
+                <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-4">
                   <button
                     type="button"
-                    onClick={toggleCamera}
+                    onClick={toggleMic}
                     className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
-                      cameraOff
+                      micMuted
                         ? 'border-red-500/50 bg-red-500 text-white'
                         : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
                     }`}
-                    title={cameraOff ? 'Turn camera on' : 'Turn camera off'}
-                    aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                    title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
+                    aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
                   >
-                    {cameraOff ? <VideoOff size={20} /> : <Video size={20} />}
+                    {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
                   </button>
-                )}
 
-                <button
-                  type="button"
-                  onClick={() => void endCall(true)}
-                  className="flex h-12 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition-colors hover:bg-red-600"
-                  title="End call"
-                  aria-label="End call"
-                >
-                  <PhoneOff size={20} />
-                </button>
-              </div>
+                  {activeCall.callType === 'video' && (
+                    <button
+                      type="button"
+                      onClick={toggleCamera}
+                      className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
+                        cameraOff
+                          ? 'border-red-500/50 bg-red-500 text-white'
+                          : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
+                      }`}
+                      title={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                      aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                    >
+                      {cameraOff ? <VideoOff size={20} /> : <Video size={20} />}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void endCall(true)}
+                    className="flex h-12 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition-colors hover:bg-red-600"
+                    title="End call"
+                    aria-label="End call"
+                  >
+                    <PhoneOff size={20} />
+                  </button>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}
