@@ -284,15 +284,18 @@ export default async function handler(req, res) {
         // Clear typing status on send
         await presence.updateOne({ userId: user.id }, { $unset: { typingTo: '', typingAt: '' } })
 
-        // Background push notification to industry customer
-        void sendPushToUser(newMessage.receiverId, {
-          type: 'chat',
-          purpose: 'Chat Message',
-          title: `Mistry Gems · Chat Message`,
-          body: `${newMessage.senderName}: ${newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message')}`,
-          tag: `chat-${user.id}`,
-          url: `/industry/chats?workshopId=${encodeURIComponent(user.id)}&workshopName=${encodeURIComponent(newMessage.senderName)}`,
-        })
+        // Background push notification to industry customer (awaited with timeout for Vercel)
+        await Promise.race([
+          sendPushToUser(newMessage.receiverId, {
+            type: 'chat',
+            purpose: 'Chat Message',
+            title: `Mistry Gems · Chat Message`,
+            body: `${newMessage.senderName}: ${newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message')}`,
+            tag: `chat-${user.id}`,
+            url: `/industry/chats?workshopId=${encodeURIComponent(user.id)}&workshopName=${encodeURIComponent(newMessage.senderName)}`,
+          }),
+          new Promise(resolve => setTimeout(resolve, 2500)),
+        ])
 
         return res.status(201).json({ ...newMessage, isSelf: true })
       }
@@ -318,15 +321,18 @@ export default async function handler(req, res) {
       // Clear typing status on send
       await presence.updateOne({ userId: user.id }, { $unset: { typingTo: '', typingAt: '' } })
 
-      // Background push notification to workshop
-      void sendPushToUser(newMessage.workshopId, {
-        type: 'chat',
-        purpose: 'Chat Message',
-        title: `Mistry Gems · Chat Message`,
-        body: `${newMessage.senderName}: ${newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message')}`,
-        tag: `chat-${user.id}`,
-        url: `/workshop/chats?customerId=${encodeURIComponent(user.id)}&customerName=${encodeURIComponent(newMessage.senderName)}`,
-      })
+      // Background push notification to workshop (awaited with timeout for Vercel)
+      await Promise.race([
+        sendPushToUser(newMessage.workshopId, {
+          type: 'chat',
+          purpose: 'Chat Message',
+          title: `Mistry Gems · Chat Message`,
+          body: `${newMessage.senderName}: ${newMessage.text || (newMessage.attachment?.name ? `📎 ${newMessage.attachment.name}` : 'Sent you a message')}`,
+          tag: `chat-${user.id}`,
+          url: `/workshop/chats?customerId=${encodeURIComponent(user.id)}&customerName=${encodeURIComponent(newMessage.senderName)}`,
+        }),
+        new Promise(resolve => setTimeout(resolve, 2500)),
+      ])
 
       return res.status(201).json({ ...newMessage, isSelf: true })
     }

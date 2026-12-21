@@ -58,6 +58,7 @@ const RTC_CONFIG: RTCConfiguration = {
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:stun.relay.metered.ca:80' },
     {
       urls: 'turn:openrelay.metered.ca:80',
@@ -74,6 +75,11 @@ const RTC_CONFIG: RTCConfiguration = {
       username: 'openrelayproject',
       credential: 'openrelayproject',
     },
+    {
+      urls: 'turns:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
     ...(CUSTOM_TURN_URL
       ? [
           {
@@ -85,6 +91,25 @@ const RTC_CONFIG: RTCConfiguration = {
       : []),
   ],
   iceCandidatePoolSize: 10,
+}
+
+function waitForIceGathering(pc: RTCPeerConnection, timeoutMs = 1800): Promise<void> {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve()
+  return new Promise(resolve => {
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      pc.removeEventListener('icegatheringstatechange', onStateChange)
+      window.clearTimeout(timer)
+      resolve()
+    }
+    const onStateChange = () => {
+      if (pc.iceGatheringState === 'complete') finish()
+    }
+    pc.addEventListener('icegatheringstatechange', onStateChange)
+    const timer = window.setTimeout(finish, timeoutMs)
+  })
 }
 
 function serializeDescription(desc: RTCSessionDescription | null): RTCSessionDescriptionInit | null {
@@ -195,6 +220,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const [micMuted, setMicMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false)
+  const [audioBlocked, setAudioBlocked] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
 
   const pcRef = useRef<RTCPeerConnection | null>(null)
@@ -233,7 +259,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       }
       remoteAudioRef.current.muted = false
       remoteAudioRef.current.volume = 1
-      void remoteAudioRef.current.play().catch(() => {})
+      void remoteAudioRef.current.play().then(() => {
+        setAudioBlocked(false)
+      }).catch(() => {
+        setAudioBlocked(true)
+      })
     }
   }, [])
 
@@ -293,6 +323,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     setMicMuted(false)
     setCameraOff(false)
     setHasRemoteVideo(false)
+    setAudioBlocked(false)
     setElapsedSeconds(0)
   }, [])
 
@@ -451,8 +482,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       const pc = createPeerConnection(callIdHolder, queuedIce)
       stream.getTracks().forEach(track => pc.addTrack(track, stream))
 
-      const offer = await pc.createOffer()
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: pendingOutgoing.callType === 'video' })
       await pc.setLocalDescription(offer)
+      await waitForIceGathering(pc, 1800)
 
       const res = await fetch('/api/call', {
         method: 'POST',
@@ -519,6 +551,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       await pc.setRemoteDescription(new RTCSessionDescription(incoming.offer))
       const answer = await pc.createAnswer()
       await pc.setLocalDescription(answer)
+      await waitForIceGathering(pc, 1800)
 
       const res = await fetch('/api/call', {
         method: 'POST',
@@ -825,8 +858,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     <CallContext.Provider value={value}>
       {children}
 
-      {/* Hidden remote audio element so audio calls always play clearly */}
-      <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+      {/* Remote audio element (sr-only instead of display:none so browsers never throttle audio) */}
+      <audio ref={remoteAudioRef} autoPlay playsInline className="sr-only" />
 
       {/* ── 1. Outgoing Permission ("Allow & Continue") Modal ── */}
       <AnimatePresence>
@@ -929,6 +962,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
               style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
               className="w-full max-w-sm rounded-3xl border border-white/60 p-6 text-center text-[#111111] shadow-2xl"
             >
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#111111]/10 bg-white/70 px-3 py-1">
+                <img src="/logo-icon.png" alt="Mistry Gems" className="h-4 w-4 rounded object-contain" />
+                <span className="text-[11px] font-extrabold text-[#111111]">Mistry Gems Call</span>
+              </div>
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#0B1F4D] text-white shadow-xl animate-pulse">
                 {incomingCall.callType === 'video' ? <Video size={26} /> : <PhoneIncoming size={26} />}
               </div>
@@ -998,7 +1035,19 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <div>
-                  <h3 className="font-heading text-base font-extrabold">
+                  <div className="flex items-center gap-2">
+                    <img src="/logo-icon.png" alt="Mistry Gems" className="h-5 w-5 rounded-md bg-white/90 p-0.5 object-contain shadow-sm" />
+                    <span
+                      className="text-[10px] font-extrabold uppercase tracking-wider"
+                      style={{ color: hasRemoteVideo && activeCall.callType === 'video' ? '#E0F2FE' : '#0B1F4D' }}
+                    >
+                      Mistry Gems
+                    </span>
+                  </div>
+                  <h3
+                    className="mt-0.5 font-heading text-base font-extrabold"
+                    style={{ color: hasRemoteVideo && activeCall.callType === 'video' ? '#FFFFFF' : '#111111' }}
+                  >
                     {activeCall.peerName}
                   </h3>
                   <p
@@ -1091,6 +1140,19 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   </div>
                 )}
               </div>
+
+              {/* Tap-to-unmute audio fallback if browser autoplay blocked speaker output */}
+              {audioBlocked && (
+                <div className="absolute bottom-20 left-0 right-0 z-20 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => attachStreamsToElements()}
+                    className="rounded-full bg-[#0B1F4D] px-4 py-1.5 text-xs font-bold text-white shadow-lg hover:bg-[#143275]"
+                  >
+                    Tap to Enable Call Audio
+                  </button>
+                </div>
+              )}
 
               {/* Bottom Controls Bar */}
               <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-4">

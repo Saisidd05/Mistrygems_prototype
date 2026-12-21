@@ -323,14 +323,17 @@ export default async function handler(req, res) {
     }
     await workshopDb.collection('notifications').insertOne(notification)
 
-    void sendPushToUser(existing.workshopId, {
-      type: 'alert',
-      purpose: notification.purpose,
-      title: `Mistry Gems · ${notification.purpose}`,
-      body: `${notification.title}: ${notification.message}`,
-      tag: `quote-${existing.id}`,
-      url: '/workshop/quotations',
-    })
+    await Promise.race([
+      sendPushToUser(existing.workshopId, {
+        type: 'alert',
+        purpose: notification.purpose,
+        title: `Mistry Gems · ${notification.purpose}`,
+        body: `${notification.title}: ${notification.message}`,
+        tag: `quote-${existing.id}`,
+        url: '/workshop/quotations',
+      }),
+      new Promise(resolve => setTimeout(resolve, 2500)),
+    ])
     if (status === 'Accepted') {
       const customer = {
         id: `CUST-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,

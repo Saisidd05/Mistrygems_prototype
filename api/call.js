@@ -155,23 +155,26 @@ export default async function handler(req, res) {
 
         await calls.insertOne(doc)
 
-        // Fire background Web Push so the callee gets notified even when the website is closed
+        // Fire background Web Push and await with a short timeout so Vercel doesn't freeze before delivery
         const isCallerWorkshop =
           user.accountType === 'workshop' ||
           (!user.accountType && !String(user.role || '').toLowerCase().includes('industry'))
         const targetChatBase = isCallerWorkshop ? '/industry/chats' : '/workshop/chats'
         const callUrl = `${targetChatBase}?incomingCall=${encodeURIComponent(doc.callId)}`
-        void sendPushToUser(doc.calleeId, {
-          type: 'incoming-call',
-          purpose: 'Incoming Call',
-          callId: doc.callId,
-          callType: doc.callType,
-          callerName: doc.callerName,
-          title: `Mistry Gems · Incoming ${doc.callType === 'video' ? 'Video' : 'Voice'} Call`,
-          body: `${doc.callerName} is calling you`,
-          tag: `call-${doc.callId}`,
-          url: callUrl,
-        })
+        await Promise.race([
+          sendPushToUser(doc.calleeId, {
+            type: 'incoming-call',
+            purpose: 'Incoming Call',
+            callId: doc.callId,
+            callType: doc.callType,
+            callerName: doc.callerName,
+            title: `Mistry Gems · Incoming ${doc.callType === 'video' ? 'Video' : 'Voice'} Call`,
+            body: `${doc.callerName} is calling you on Mistry Gems`,
+            tag: `call-${doc.callId}`,
+            url: callUrl,
+          }),
+          new Promise(resolve => setTimeout(resolve, 3500)),
+        ])
 
         return res.status(201).json({
           id: doc.callId,
