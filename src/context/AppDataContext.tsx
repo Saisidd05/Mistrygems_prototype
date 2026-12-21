@@ -53,7 +53,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       database.list<Job>('jobs'), database.list<Customer>('customers'),
       database.list<Notification>('notifications'), database.list<Invoice>('invoices'), database.list<RawMaterial>('rawMaterials'), database.list<FinishedGood>('finishedGoods'), database.list<Quotation>('quotations'),
     ]).then(([nextJobs, nextCustomers, nextNotifications, nextInvoices, nextMaterials, nextGoods, nextQuotations]) => {
-      if (!active) return; setJobs(nextJobs); setCustomers(nextCustomers); setNotifications(nextNotifications); setInvoices(nextInvoices); setRawMaterials(nextMaterials); setFinishedGoods(nextGoods); setQuotations(nextQuotations)
+      if (!active) return
+      const realNotifications = nextNotifications.filter(n => n.id !== 'NTF-1001' && n.id !== 'NTF-1002')
+      setJobs(nextJobs); setCustomers(nextCustomers); setNotifications(realNotifications); setInvoices(nextInvoices); setRawMaterials(nextMaterials); setFinishedGoods(nextGoods); setQuotations(nextQuotations)
     }).catch(error => console.error('Unable to load private workspace data:', error)).finally(() => active && setLoading(false))
     void load()
     const refreshTimer = window.setInterval(load, 30000)

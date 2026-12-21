@@ -29,10 +29,7 @@ export function workshopDemoData() {
   const finishedGoods: FinishedGood[] = [
     { id: 'FG-1001', name: 'Motor Housing', sku: 'FG-MH-001', unit: 'pcs', currentStock: 24, lastUpdated: createdAt },
   ]
-  const notifications: Notification[] = [
-    { id: 'NTF-1001', title: 'New job assigned', message: 'Arul Kumar’s motor housing job is ready for production.', type: 'info', time: '10 min ago', read: false, group: 'Today', channel: 'in-app' },
-    { id: 'NTF-1002', title: 'Material stock alert', message: 'EN8 Steel Rod stock is below the reorder level.', type: 'warning', time: '1 hr ago', read: false, group: 'Today', channel: 'in-app' },
-  ]
+  const notifications: Notification[] = []
   return { customers, jobs, invoices, quotations, rawMaterials, finishedGoods, notifications }
 }
 

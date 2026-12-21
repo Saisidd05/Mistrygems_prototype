@@ -18,7 +18,7 @@ export function NotificationPanel({ onClose }: Props) {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
-  const { notifications, markNotificationRead } = useAppData()
+  const { notifications, markNotificationRead, markAllRead } = useAppData()
   const {
     threads,
     openChat,
@@ -110,6 +110,19 @@ export function NotificationPanel({ onClose }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {(unreadNotifications.length > 0 || chatNotifications.length > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                markAllRead()
+                chatNotifications.forEach(thread => markThreadRead(thread.id))
+              }}
+              className="rounded-full px-2 py-1 text-[10px] font-bold text-[#323232] transition-colors hover:bg-[#323232]/10"
+              title="Mark all notifications as read"
+            >
+              Clear all
+            </button>
+          )}
           <button
             type="button"
             onClick={handleTestNotification}

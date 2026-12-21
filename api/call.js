@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import { getDatabase } from '../db/mongodb.js'
+import { getDatabase, getIndustryDatabase } from '../db/mongodb.js'
 import { sendPushToUser } from '../db/pushHelper.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'mistry-gems-local-secret-key-12345'
@@ -15,6 +15,38 @@ function getUserFromRequest(req) {
   }
 }
 
+function getUserCandidateIds(user) {
+  const ids = new Set()
+  if (user?.id) ids.add(String(user.id))
+  if (user?.companyId) ids.add(String(user.companyId))
+  if (user?.workshopId) ids.add(String(user.workshopId))
+  return Array.from(ids)
+}
+
+async function resolveCalleeId(db, rawCalleeId) {
+  const target = String(rawCalleeId || '').trim()
+  if (!target) return ''
+  // If calling a manually added customer card (CUST-...), resolve their registered user ID by email
+  if (target.startsWith('CUST-')) {
+    try {
+      const cust = await db.collection('customers').findOne({ id: target })
+      if (cust?.industryCompanyId) return String(cust.industryCompanyId)
+      if (cust?.email) {
+        const cleanEmail = String(cust.email).trim()
+        const emailRegex = new RegExp(`^${cleanEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')
+        const industryDb = await getIndustryDatabase().catch(() => null)
+        const matched =
+          (industryDb ? await industryDb.collection('users').findOne({ email: emailRegex }) : null) ||
+          (await db.collection('users').findOne({ email: emailRegex }))
+        if (matched) return String(matched.id || matched._id)
+      }
+    } catch {
+      // fall back to raw target
+    }
+  }
+  return target
+}
+
 export default async function handler(req, res) {
   const user = getUserFromRequest(req)
   if (!user) {
@@ -24,16 +56,17 @@ export default async function handler(req, res) {
   try {
     const db = await getDatabase()
     const calls = db.collection('calls')
+    const userIds = getUserCandidateIds(user)
 
     // ── GET: Poll incoming call or specific call state ─────────────────────
     if (req.method === 'GET') {
       const { incoming, callId } = req.query || {}
 
       if (incoming === '1') {
-        const cutoff = new Date(Date.now() - 60_000)
+        const cutoff = new Date(Date.now() - 90_000)
         const ringing = await calls.findOne(
           {
-            calleeId: user.id,
+            calleeId: { $in: userIds },
             status: 'ringing',
             createdAt: { $gte: cutoff },
           },
@@ -64,7 +97,7 @@ export default async function handler(req, res) {
         if (!doc) {
           return res.status(404).json({ error: 'Call session not found.' })
         }
-        if (doc.callerId !== user.id && doc.calleeId !== user.id) {
+        if (!userIds.includes(doc.callerId) && !userIds.includes(doc.calleeId)) {
           return res.status(403).json({ error: 'Not authorized for this call.' })
         }
 
@@ -95,12 +128,13 @@ export default async function handler(req, res) {
         if (!calleeId || !offer) {
           return res.status(400).json({ error: 'calleeId and offer are required.' })
         }
+        const resolvedCalleeId = await resolveCalleeId(db, calleeId)
         const newCallId = `CALL-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
         const callerName = user.workshopName || user.companyName || user.name || 'Mistry Gems User'
 
         // End any stale ringing calls from the same caller to the same callee
         await calls.updateMany(
-          { callerId: user.id, calleeId: String(calleeId), status: 'ringing' },
+          { callerId: user.id, calleeId: resolvedCalleeId, status: 'ringing' },
           { $set: { status: 'ended', endedAt: new Date() } }
         )
 
@@ -108,7 +142,7 @@ export default async function handler(req, res) {
           callId: newCallId,
           callerId: user.id,
           callerName,
-          calleeId: String(calleeId),
+          calleeId: resolvedCalleeId,
           calleeName: String(calleeName || 'Contact'),
           callType: callType === 'video' ? 'video' : 'audio',
           status: 'ringing',
@@ -154,7 +188,7 @@ export default async function handler(req, res) {
       if (!existing) {
         return res.status(404).json({ error: 'Call session not found.' })
       }
-      if (existing.callerId !== user.id && existing.calleeId !== user.id) {
+      if (!userIds.includes(existing.callerId) && !userIds.includes(existing.calleeId)) {
         return res.status(403).json({ error: 'Not authorized for this call.' })
       }
 
@@ -173,7 +207,7 @@ export default async function handler(req, res) {
         if (!candidate) {
           return res.status(400).json({ error: 'ICE candidate is required.' })
         }
-        const field = existing.callerId === user.id ? 'callerCandidates' : 'calleeCandidates'
+        const field = userIds.includes(existing.callerId) ? 'callerCandidates' : 'calleeCandidates'
         await calls.updateOne(
           { callId: String(callId) },
           { $push: { [field]: candidate } }

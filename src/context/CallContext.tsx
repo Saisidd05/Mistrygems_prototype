@@ -49,11 +49,47 @@ interface CallContextValue {
 
 const CallContext = createContext<CallContextValue | undefined>(undefined)
 
+const CUSTOM_TURN_URL = import.meta.env.VITE_TURN_URL as string | undefined
+const CUSTOM_TURN_USER = import.meta.env.VITE_TURN_USERNAME as string | undefined
+const CUSTOM_TURN_PASS = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined
+
 const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    ...(CUSTOM_TURN_URL
+      ? [
+          {
+            urls: CUSTOM_TURN_URL,
+            ...(CUSTOM_TURN_USER ? { username: CUSTOM_TURN_USER } : {}),
+            ...(CUSTOM_TURN_PASS ? { credential: CUSTOM_TURN_PASS } : {}),
+          },
+        ]
+      : []),
   ],
+  iceCandidatePoolSize: 10,
+}
+
+function serializeDescription(desc: RTCSessionDescription | null): RTCSessionDescriptionInit | null {
+  if (!desc) return null
+  return { type: desc.type, sdp: desc.sdp }
 }
 
 function getToken() {
@@ -180,13 +216,24 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
   const attachStreamsToElements = useCallback(() => {
     if (localVideoRef.current && localStreamRef.current) {
-      localVideoRef.current.srcObject = localStreamRef.current
+      if (localVideoRef.current.srcObject !== localStreamRef.current) {
+        localVideoRef.current.srcObject = localStreamRef.current
+      }
+      void localVideoRef.current.play().catch(() => {})
     }
     if (remoteVideoRef.current && remoteStreamRef.current) {
-      remoteVideoRef.current.srcObject = remoteStreamRef.current
+      if (remoteVideoRef.current.srcObject !== remoteStreamRef.current) {
+        remoteVideoRef.current.srcObject = remoteStreamRef.current
+      }
+      void remoteVideoRef.current.play().catch(() => {})
     }
     if (remoteAudioRef.current && remoteStreamRef.current) {
-      remoteAudioRef.current.srcObject = remoteStreamRef.current
+      if (remoteAudioRef.current.srcObject !== remoteStreamRef.current) {
+        remoteAudioRef.current.srcObject = remoteStreamRef.current
+      }
+      remoteAudioRef.current.muted = false
+      remoteAudioRef.current.volume = 1
+      void remoteAudioRef.current.play().catch(() => {})
     }
   }, [])
 
@@ -224,6 +271,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       pcRef.current.onicecandidate = null
       pcRef.current.ontrack = null
       pcRef.current.onconnectionstatechange = null
+      pcRef.current.oniceconnectionstatechange = null
       pcRef.current.close()
       pcRef.current = null
     }
@@ -251,6 +299,16 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const endCall = useCallback(async (notifyServer = true) => {
     const current = activeCallRef.current
     cleanupCall()
+    if (current) {
+      triggerNotification({
+        id: `call-ended-${current.callId}`,
+        purpose: 'Incoming Call',
+        title: `${current.callType === 'video' ? 'Video' : 'Voice'} Call Ended`,
+        message: `Call with ${current.peerName} has ended.`,
+        playSound: false,
+        showBrowserPopup: false,
+      })
+    }
     if (notifyServer && current?.callId) {
       try {
         await fetch('/api/call', {
@@ -262,7 +320,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         // best-effort
       }
     }
-  }, [cleanupCall])
+  }, [cleanupCall, triggerNotification])
 
   const requestUserMedia = useCallback(async (callType: CallType): Promise<MediaStream> => {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
@@ -327,17 +385,46 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    let restartedOnce = false
+    const handleConnected = () => {
+      setActiveCall(prev => (prev ? { ...prev, status: 'connected' } : prev))
+      attachStreamsToElements()
+    }
+    const handleFailed = () => {
+      if (!restartedOnce && typeof pc.restartIce === 'function') {
+        restartedOnce = true
+        try {
+          pc.restartIce()
+          return
+        } catch {
+          // fall through to end call
+        }
+      }
+      showToast('Call connection failed. Please check your network and try again.', 'error')
+      void endCall(true)
+    }
+
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        handleConnected()
+      } else if (pc.iceConnectionState === 'failed') {
+        handleFailed()
+      }
+    }
+
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') {
-        setActiveCall(prev => (prev ? { ...prev, status: 'connected' } : prev))
-      } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        handleConnected()
+      } else if (pc.connectionState === 'failed') {
+        handleFailed()
+      } else if (pc.connectionState === 'closed') {
         void endCall(false)
       }
     }
 
     pcRef.current = pc
     return pc
-  }, [attachStreamsToElements, endCall])
+  }, [attachStreamsToElements, endCall, showToast])
 
   // Open pre-call "Allow & Continue" prompt
   const startCall = useCallback((params: StartCallParams) => {
@@ -375,7 +462,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           calleeId: pendingOutgoing.peerId,
           calleeName: pendingOutgoing.peerName,
           callType: pendingOutgoing.callType,
-          offer: pc.localDescription,
+          offer: serializeDescription(pc.localDescription),
         }),
       })
 
@@ -439,7 +526,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({
           action: 'answer',
           callId: incoming.id,
-          answer: pc.localDescription,
+          answer: serializeDescription(pc.localDescription),
         }),
       })
 
@@ -643,12 +730,26 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         const data = await res.json()
 
         if (data.status === 'declined') {
-          showToast(`${current.peerName} declined the call.`, 'warning')
+          triggerNotification({
+            id: `call-declined-${current.callId}`,
+            purpose: 'Incoming Call',
+            title: 'Call Declined',
+            message: `${current.peerName} declined your ${current.callType} call.`,
+            playSound: false,
+            showBrowserPopup: false,
+          })
           cleanupCall()
           return
         }
         if (data.status === 'ended') {
-          showToast('Call ended.', 'info')
+          triggerNotification({
+            id: `call-remote-ended-${current.callId}`,
+            purpose: 'Incoming Call',
+            title: `${current.callType === 'video' ? 'Video' : 'Voice'} Call Ended`,
+            message: `${current.peerName} ended the call.`,
+            playSound: false,
+            showBrowserPopup: false,
+          })
           cleanupCall()
           return
         }
@@ -734,55 +835,56 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4 backdrop-blur-md"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              className="w-full max-w-md rounded-3xl border border-white/15 bg-[#121315]/95 p-6 text-white shadow-2xl"
+              style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
+              className="w-full max-w-md rounded-3xl border border-white/60 p-6 text-[#111111] shadow-2xl"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#99D6F2] via-[#EFE6FC] to-[#FFB58A] text-[#121315] shadow-lg">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B1F4D] text-white shadow-lg">
                     {pendingOutgoing.callType === 'video' ? <Video size={22} /> : <Phone size={22} />}
                   </div>
                   <div>
-                    <h3 className="font-heading text-base font-extrabold text-white">
+                    <h3 className="font-heading text-base font-extrabold text-[#111111]">
                       {pendingOutgoing.callType === 'video' ? 'Start Video Call' : 'Start Audio Call'}
                     </h3>
-                    <p className="text-xs text-white/70">Calling {pendingOutgoing.peerName}</p>
+                    <p className="text-xs font-medium text-[#3A3A40]">Calling {pendingOutgoing.peerName}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => { setPendingOutgoing(null); setPermissionError(null) }}
-                  className="rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+                  className="rounded-full p-1.5 text-[#3A3A40] hover:bg-white/50 hover:text-[#111111]"
                   aria-label="Cancel call"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              <div className="mt-5 space-y-2.5 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-white/80">
-                <p className="flex items-center gap-2 font-semibold text-white">
-                  <ShieldCheck size={15} className="text-sky-300 shrink-0" />
+              <div className="mt-5 space-y-2.5 rounded-2xl border border-[#111111]/10 bg-white/65 p-4 text-xs text-[#2E3137] backdrop-blur-sm">
+                <p className="flex items-center gap-2 font-bold text-[#111111]">
+                  <ShieldCheck size={15} className="text-[#0B1F4D] shrink-0" />
                   Permissions required to continue
                 </p>
-                <div className="flex items-center gap-2 text-white/75">
-                  <Mic size={14} className="text-emerald-400 shrink-0" />
+                <div className="flex items-center gap-2 text-[#2E3137]">
+                  <Mic size={14} className="text-emerald-700 shrink-0" />
                   <span>Microphone access for live voice audio</span>
                 </div>
                 {pendingOutgoing.callType === 'video' && (
-                  <div className="flex items-center gap-2 text-white/75">
-                    <Camera size={14} className="text-sky-300 shrink-0" />
+                  <div className="flex items-center gap-2 text-[#2E3137]">
+                    <Camera size={14} className="text-[#0284C7] shrink-0" />
                     <span>Camera access for live video preview &amp; call</span>
                   </div>
                 )}
               </div>
 
               {permissionError && (
-                <p className="mt-3 rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                <p className="mt-3 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs font-medium text-red-900">
                   {permissionError}
                 </p>
               )}
@@ -792,7 +894,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => { setPendingOutgoing(null); setPermissionError(null) }}
                   disabled={requestingMedia}
-                  className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 transition-colors"
+                  className="rounded-full border border-[#111111]/15 bg-white/60 px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-white/85 transition-colors"
                 >
                   Cancel
                 </button>
@@ -800,7 +902,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => void confirmAndStartCall()}
                   disabled={requestingMedia}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#99D6F2] via-[#EFE6FC] to-[#FFB58A] px-5 py-2 text-xs font-extrabold text-[#121315] shadow-lg transition-opacity hover:opacity-95 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2 text-xs font-extrabold text-white shadow-lg transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {pendingOutgoing.callType === 'video' ? <Video size={14} /> : <Phone size={14} />}
                   <span>{requestingMedia ? 'Requesting access…' : 'Allow & Continue'}</span>
@@ -818,29 +920,30 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[115] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-[115] flex items-center justify-center bg-black/55 p-4 backdrop-blur-md"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
-              className="w-full max-w-sm rounded-3xl border border-sky-300/35 bg-[#121315]/95 p-6 text-center text-white shadow-2xl"
+              style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
+              className="w-full max-w-sm rounded-3xl border border-white/60 p-6 text-center text-[#111111] shadow-2xl"
             >
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#99D6F2] via-[#EFE6FC] to-[#FFB58A] text-[#121315] shadow-xl animate-pulse">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#0B1F4D] text-white shadow-xl animate-pulse">
                 {incomingCall.callType === 'video' ? <Video size={26} /> : <PhoneIncoming size={26} />}
               </div>
-              <p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-sky-300">
+              <p className="mt-4 text-[11px] font-extrabold uppercase tracking-widest text-[#0B1F4D]">
                 Incoming {incomingCall.callType === 'video' ? 'Video' : 'Audio'} Call
               </p>
-              <h3 className="mt-1 font-heading text-xl font-extrabold text-white">
+              <h3 className="mt-1 font-heading text-xl font-extrabold text-[#111111]">
                 {incomingCall.callerName}
               </h3>
-              <p className="mt-1 text-xs text-white/70">
+              <p className="mt-1 text-xs font-medium text-[#3A3A40]">
                 Allow {incomingCall.callType === 'video' ? 'camera & microphone' : 'microphone'} access to answer.
               </p>
 
               {permissionError && (
-                <p className="mt-3 rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200 text-left">
+                <p className="mt-3 rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs font-medium text-red-900 text-left">
                   {permissionError}
                 </p>
               )}
@@ -859,7 +962,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => void acceptIncomingCall()}
                   disabled={requestingMedia}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-emerald-600 transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-emerald-700 transition-colors disabled:opacity-60"
                 >
                   {incomingCall.callType === 'video' ? <Video size={15} /> : <Phone size={15} />}
                   <span>{requestingMedia ? 'Connecting…' : 'Allow & Accept'}</span>
@@ -877,21 +980,34 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-xl"
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-3 sm:p-6 backdrop-blur-xl"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative flex h-[min(86vh,720px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0D0E11] text-white shadow-2xl"
+              style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
+              className="relative flex h-[min(86vh,720px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/60 text-[#111111] shadow-2xl"
             >
               {/* Top status bar */}
-              <div className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/75 to-transparent px-5 py-4">
+              <div
+                className={`absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-5 py-4 ${
+                  hasRemoteVideo && activeCall.callType === 'video'
+                    ? 'bg-gradient-to-b from-black/65 to-transparent text-white'
+                    : 'bg-gradient-to-b from-white/45 to-transparent text-[#111111]'
+                }`}
+              >
                 <div>
-                  <h3 className="font-heading text-base font-extrabold text-white">
+                  <h3 className="font-heading text-base font-extrabold">
                     {activeCall.peerName}
                   </h3>
-                  <p className="text-xs text-sky-300 font-medium">
+                  <p
+                    className={`text-xs font-semibold ${
+                      hasRemoteVideo && activeCall.callType === 'video'
+                        ? 'text-sky-200'
+                        : 'text-[#0B1F4D]'
+                    }`}
+                  >
                     {activeCall.status === 'ringing'
                       ? 'Ringing…'
                       : activeCall.status === 'connecting'
@@ -899,13 +1015,22 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                       : `${activeCall.callType === 'video' ? 'Video' : 'Audio'} Call · ${formatDuration(elapsedSeconds)}`}
                   </p>
                 </div>
-                <span className="rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[11px] font-semibold text-white/85 backdrop-blur-md">
+                <span
+                  className={`rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md ${
+                    hasRemoteVideo && activeCall.callType === 'video'
+                      ? 'border-white/25 bg-black/40 text-white'
+                      : 'border-[#111111]/15 bg-white/65 text-[#111111]'
+                  }`}
+                >
                   {activeCall.callType === 'video' ? 'Video Call' : 'Voice Call'}
                 </span>
               </div>
 
               {/* Main media stage */}
-              <div className="relative flex flex-1 items-center justify-center bg-gradient-to-br from-[#181A20] via-[#111216] to-[#0B0C0F]">
+              <div
+                className="relative flex flex-1 items-center justify-center"
+                style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
+              >
                 {activeCall.callType === 'video' ? (
                   <>
                     <video
@@ -916,17 +1041,20 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                     />
                     {!hasRemoteVideo && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#99D6F2] via-[#EFE6FC] to-[#FFB58A] text-2xl font-extrabold text-[#121315] shadow-2xl">
+                        <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#0B1F4D] text-2xl font-extrabold text-white shadow-2xl ring-4 ring-white/60">
                           {getInitials(activeCall.peerName)}
+                          {activeCall.status !== 'connected' && (
+                            <span className="absolute inset-0 rounded-full border-2 border-[#0B1F4D]/50 animate-ping" />
+                          )}
                         </div>
-                        <p className="text-sm text-white/75">
+                        <p className="text-sm font-semibold text-[#111111]">
                           {activeCall.status === 'ringing' ? `Calling ${activeCall.peerName}…` : 'Waiting for video…'}
                         </p>
                       </div>
                     )}
 
                     {/* Picture-in-picture local camera preview */}
-                    <div className="absolute bottom-24 right-4 z-20 h-32 w-24 sm:h-40 sm:w-56 overflow-hidden rounded-2xl border border-white/25 bg-black/70 shadow-2xl">
+                    <div className="absolute bottom-24 right-4 z-20 h-32 w-24 sm:h-40 sm:w-56 overflow-hidden rounded-2xl border border-white/70 bg-white/65 shadow-xl backdrop-blur-md">
                       <video
                         ref={localVideoRef}
                         autoPlay
@@ -935,24 +1063,24 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                         className={`h-full w-full object-cover -scale-x-100 ${cameraOff ? 'hidden' : 'block'}`}
                       />
                       {cameraOff && (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-white/60">
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#3A3A40]">
                           <VideoOff size={20} />
-                          <span className="text-[10px]">Camera off</span>
+                          <span className="text-[11px] font-semibold">Camera off</span>
                         </div>
                       )}
                     </div>
                   </>
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-4 px-6 text-center">
-                    <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-[#99D6F2] via-[#EFE6FC] to-[#FFB58A] text-3xl font-extrabold text-[#121315] shadow-2xl">
+                    <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-[#0B1F4D] text-3xl font-extrabold text-white shadow-2xl ring-4 ring-white/60">
                       {getInitials(activeCall.peerName)}
                       {activeCall.status !== 'connected' && (
-                        <span className="absolute inset-0 rounded-full border-2 border-sky-300/70 animate-ping" />
+                        <span className="absolute inset-0 rounded-full border-2 border-[#0B1F4D]/50 animate-ping" />
                       )}
                     </div>
                     <div>
-                      <p className="text-lg font-extrabold text-white">{activeCall.peerName}</p>
-                      <p className="mt-1 text-xs text-white/65">
+                      <p className="text-lg font-extrabold text-[#111111]">{activeCall.peerName}</p>
+                      <p className="mt-1 text-xs font-semibold text-[#3A3A40]">
                         {activeCall.status === 'ringing'
                           ? 'Waiting for answer…'
                           : activeCall.status === 'connecting'
@@ -969,10 +1097,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={toggleMic}
-                  className={`flex h-12 w-12 items-center justify-center rounded-full border transition-colors ${
+                  className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
                     micMuted
-                      ? 'border-red-400/50 bg-red-500/25 text-red-200'
-                      : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                      ? 'border-red-500/50 bg-red-500 text-white'
+                      : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
                   }`}
                   title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
                   aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
@@ -984,10 +1112,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   <button
                     type="button"
                     onClick={toggleCamera}
-                    className={`flex h-12 w-12 items-center justify-center rounded-full border transition-colors ${
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
                       cameraOff
-                        ? 'border-red-400/50 bg-red-500/25 text-red-200'
-                        : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                        ? 'border-red-500/50 bg-red-500 text-white'
+                        : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
                     }`}
                     title={cameraOff ? 'Turn camera on' : 'Turn camera off'}
                     aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}
