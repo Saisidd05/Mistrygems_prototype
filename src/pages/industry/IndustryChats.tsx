@@ -269,17 +269,35 @@ export function IndustryChats() {
     return 0
   })
 
-  const contacts: ChatContactItem[] = sortedWorkshops.map(w => {
-    const notif = notificationThreads.find(t => t.id === w.id)
-    return {
-      id: w.id,
-      name: w.name,
-      subtitle: w.phone || w.email || 'Registered Workshop',
-      lastMessage: lastMessages[w.id]?.text,
-      lastAt: lastMessages[w.id]?.at,
-      unread: notif?.unread ?? 0,
-    }
-  })
+  const hasActiveWorkshop = activeWorkshop
+    ? sortedWorkshops.some(w => w.id === activeWorkshop.id)
+    : true
+
+  const contacts: ChatContactItem[] = [
+    ...(activeWorkshop && !hasActiveWorkshop
+      ? [
+          {
+            id: activeWorkshop.id,
+            name: activeWorkshop.name,
+            subtitle: activeWorkshop.phone || activeWorkshop.email || 'New conversation',
+            lastMessage: lastMessages[activeWorkshop.id]?.text,
+            lastAt: lastMessages[activeWorkshop.id]?.at,
+            unread: 0,
+          },
+        ]
+      : []),
+    ...sortedWorkshops.map(w => {
+      const notif = notificationThreads.find(t => t.id === w.id)
+      return {
+        id: w.id,
+        name: w.name,
+        subtitle: w.phone || w.email || 'Registered Workshop',
+        lastMessage: lastMessages[w.id]?.text,
+        lastAt: lastMessages[w.id]?.at,
+        unread: notif?.unread ?? 0,
+      }
+    }),
+  ]
 
   return (
     <ChatTemplate

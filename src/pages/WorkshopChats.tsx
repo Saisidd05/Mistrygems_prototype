@@ -221,13 +221,26 @@ export function WorkshopChats() {
       if (res.ok) {
         const saved: ChatMessage = await res.json()
         setMessages(prev => prev.map(m => (m.id === optimistic.id ? saved : m)))
-        setThreads(prev =>
-          prev.map(t =>
-            t.customerId === activeThread.customerId
-              ? { ...t, lastMessage: previewLabel, lastAt: new Date().toISOString() }
-              : t
-          )
-        )
+        setThreads(prev => {
+          const exists = prev.some(t => t.customerId === activeThread.customerId)
+          if (exists) {
+            return prev.map(t =>
+              t.customerId === activeThread.customerId
+                ? { ...t, lastMessage: previewLabel, lastAt: new Date().toISOString() }
+                : t
+            )
+          }
+          return [
+            {
+              customerId: activeThread.customerId,
+              customerName: activeThread.customerName,
+              lastMessage: previewLabel,
+              lastAt: new Date().toISOString(),
+              unread: 0,
+            },
+            ...prev,
+          ]
+        })
       } else {
         const errBody = await res.json().catch(() => ({}))
         showToast(errBody.error || 'Failed to send message.', 'error')
@@ -239,13 +252,31 @@ export function WorkshopChats() {
     }
   }
 
-  const contacts: ChatContactItem[] = threads.map(t => ({
-    id: t.customerId,
-    name: t.customerName,
-    lastMessage: t.lastMessage,
-    lastAt: t.lastAt,
-    unread: t.unread,
-  }))
+  const hasActiveInThreads = activeThread
+    ? threads.some(t => t.customerId === activeThread.customerId)
+    : true
+
+  const contacts: ChatContactItem[] = [
+    ...(activeThread && !hasActiveInThreads
+      ? [
+          {
+            id: activeThread.customerId,
+            name: activeThread.customerName,
+            subtitle: 'New conversation',
+            lastMessage: activeThread.lastMessage,
+            lastAt: activeThread.lastAt,
+            unread: 0,
+          },
+        ]
+      : []),
+    ...threads.map(t => ({
+      id: t.customerId,
+      name: t.customerName,
+      lastMessage: t.lastMessage,
+      lastAt: t.lastAt,
+      unread: t.unread,
+    })),
+  ]
 
   return (
     <ChatTemplate
