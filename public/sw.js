@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mistry-gems-v4'
+const CACHE_NAME = 'mistry-gems-v5'
 const APP_SHELL = ['/', '/manifest.json', '/logo-icon.png', '/notification-sound.mp3', '/call-ringtone.mp3']
 
 self.addEventListener('install', (event) => {

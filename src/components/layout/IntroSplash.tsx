@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import StrokeInterlockLogoPreloader from '../ui/stroke-interlock-logo-preloader'
 
 export function IntroSplash() {
   const [visible, setVisible] = useState(() => {
@@ -9,47 +10,41 @@ export function IntroSplash() {
     return !sessionStorage.getItem('mg_intro_seen')
   })
 
+  const finishIntro = useCallback(() => {
+    sessionStorage.setItem('mg_intro_seen', '1')
+    setVisible(false)
+  }, [])
+
   useEffect(() => {
     if (!visible) return
     sessionStorage.setItem('mg_intro_seen', '1')
-    const timer = setTimeout(() => setVisible(false), 900)
-    return () => clearTimeout(timer)
-  }, [visible])
+    const safetyTimer = window.setTimeout(finishIntro, 2700)
+    return () => window.clearTimeout(safetyTimer)
+  }, [visible, finishIntro])
 
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[999] flex items-center justify-center overflow-hidden bg-[#0A1128]"
+          exit={{ opacity: 0, scale: 1.03 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-[999] overflow-hidden bg-[#0B0F17]"
         >
-          {/* Soft gradient circle expanding from logo */}
-          <motion.div
-            initial={{ scale: 0.2, opacity: 0.85 }}
-            animate={{ scale: 18, opacity: 0 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute h-28 w-28 rounded-full"
-            style={{
-              background: 'radial-gradient(circle, rgba(34,195,230,0.48) 0%, rgba(11,31,77,0.35) 55%, transparent 75%)',
-            }}
+          <StrokeInterlockLogoPreloader
+            fullScreen
+            loop={false}
+            brandName="MISTRY GEMS"
+            tagline="Precision Manufacturing OS"
+            onComplete={finishIntro}
           />
-          <motion.div
-            initial={{ scale: 0.82, opacity: 0 }}
-            animate={{ scale: 1.05, opacity: 1 }}
-            exit={{ scale: 1.2, opacity: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex flex-col items-center gap-3"
+          <button
+            type="button"
+            onClick={finishIntro}
+            className="fixed right-5 top-5 z-[1000] rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold text-white/70 backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
           >
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#0B1F4D] p-2.5 ring-2 ring-[#22C3E6]/50 shadow-[0_0_40px_rgba(34,195,230,0.35)]">
-              <img src="/logo-icon.png" alt="Mistry Gems" className="h-full w-full object-contain" />
-            </div>
-            <span className="font-heading text-lg font-extrabold tracking-tight text-white">
-              Mistry <span className="text-[#22C3E6]">Gems</span>
-            </span>
-          </motion.div>
+            Skip
+          </button>
         </motion.div>
       )}
     </AnimatePresence>
