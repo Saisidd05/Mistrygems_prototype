@@ -319,17 +319,40 @@
     color: var(--mg-muted);
   }
 
-  /* Modal Box */
-  .modal-box {
-    background: var(--mg-card);
-    border: 1px solid var(--mg-border-strong);
-    border-radius: var(--mg-radius-shell);
+  /* Modal & Drawer Boxes — Matched with Light/Dark Card Gradient */
+  .modal-box,
+  .drawer-box {
+    background: linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%);
+    color: #111111;
+    --mg-text: #111111;
+    --mg-text-secondary: #2E3137;
+    --mg-muted: #4A4A52;
+    --mg-surface: rgba(255, 255, 255, 0.62);
+    --mg-surface-secondary: rgba(255, 255, 255, 0.78);
+    --mg-input-bg: rgba(255, 255, 255, 0.82);
+    --mg-border: rgba(17, 17, 17, 0.12);
+    --mg-border-strong: rgba(17, 17, 17, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.55);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
   }
 
-  .dark .modal-box {
-    background: #0D1838;
-    border-color: rgba(255, 255, 255, 0.12);
+  .modal-box {
+    border-radius: var(--mg-radius-shell);
+  }
+
+  .dark .modal-box,
+  .dark .drawer-box {
+    background: linear-gradient(135deg, #050D1E 0%, #0A1E47 55%, #125E8A 100%);
+    color: #FFFFFF;
+    --mg-text: #FFFFFF;
+    --mg-text-secondary: #E0F2FE;
+    --mg-muted: rgba(224, 242, 254, 0.82);
+    --mg-surface: rgba(0, 0, 0, 0.28);
+    --mg-surface-secondary: rgba(0, 0, 0, 0.42);
+    --mg-input-bg: rgba(5, 13, 30, 0.65);
+    --mg-border: rgba(56, 189, 248, 0.28);
+    --mg-border-strong: rgba(56, 189, 248, 0.42);
+    border-color: rgba(56, 189, 248, 0.35);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   }
 }

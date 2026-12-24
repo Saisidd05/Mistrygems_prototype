@@ -52,7 +52,7 @@ export function Drawer({
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 36 }}
             className={cn(
-              'relative z-10 flex h-full w-full flex-col border-l border-[var(--mg-border-strong)] bg-[var(--mg-card)] dark:bg-[#0D1838] shadow-2xl',
+              'drawer-box relative z-10 flex h-full w-full flex-col border-l shadow-2xl',
               widthClass
             )}
           >
