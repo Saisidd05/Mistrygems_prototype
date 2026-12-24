@@ -87,7 +87,13 @@ function buildSafeRoomId(callId: string) {
   return `MG${callId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 26)}`
 }
 
-function buildDirectStreamUrls(callId: string, callType: CallType, role: 'caller' | 'callee', displayName: string) {
+function buildDirectStreamUrls(
+  callId: string,
+  callType: CallType,
+  role: 'caller' | 'callee',
+  displayName: string,
+  facingMode: 'user' | 'environment'
+) {
   const room = buildSafeRoomId(callId)
   const myStreamId = role === 'caller' ? `c${room}` : `r${room}`
   const peerStreamId = role === 'caller' ? `r${room}` : `c${room}`
@@ -113,7 +119,7 @@ function buildDirectStreamUrls(callId: string, callType: CallType, role: 'caller
   }
 
   // Direct 1-to-1 WhatsApp-style Video Call:
-  // 1) pushUrl broadcasts local camera + mic and renders in the floating PiP corner
+  // 1) pushUrl broadcasts local camera (front or back) + mic and renders in the floating PiP corner
   // 2) viewUrl receives the remote peer's camera + mic full-screen
   const pushParams = new URLSearchParams({
     push: myStreamId,
@@ -123,7 +129,8 @@ function buildDirectStreamUrls(callId: string, callType: CallType, role: 'caller
     transparent: '1',
     noheader: '1',
     cover: '1',
-    mirror: '1',
+    facingmode: facingMode,
+    mirror: facingMode === 'user' ? '1' : '0',
     nofileshare: '1',
     nochat: '1',
   })
@@ -714,10 +721,17 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const switchCameraFacing = () => {
+    setFacingMode(current => {
+      const next = current === 'user' ? 'environment' : 'user'
+      return next
+    })
+  }
+
   const directStreams = useMemo(() => {
     if (!activeCall || activeCall.status !== 'connected') return null
-    return buildDirectStreamUrls(activeCall.callId, activeCall.callType, activeCall.role, selfDisplayName)
-  }, [activeCall?.callId, activeCall?.callType, activeCall?.role, activeCall?.status, selfDisplayName])
+    return buildDirectStreamUrls(activeCall.callId, activeCall.callType, activeCall.role, selfDisplayName, facingMode)
+  }, [activeCall?.callId, activeCall?.callType, activeCall?.role, activeCall?.status, selfDisplayName, facingMode])
 
   const value = useMemo(
     () => ({
@@ -992,6 +1006,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                     {/* Local Self Camera Floating PiP (WhatsApp corner style) */}
                     <div className="absolute bottom-24 right-4 z-20 h-36 w-28 sm:h-44 sm:w-56 overflow-hidden rounded-2xl border-2 border-white/80 bg-[#0B1F4D]/80 shadow-2xl">
                       <iframe
+                        key={`push-${facingMode}`}
                         ref={callIframeRef}
                         src={directStreams.pushUrl}
                         title="Your Camera"
@@ -1059,13 +1074,13 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
               {/* WhatsApp-style Floating Bottom Controls Pill (always visible for Voice & Video) */}
               <div className="absolute bottom-6 left-0 right-0 z-30 flex items-center justify-center">
                 <div className="flex items-center gap-3.5 rounded-full border border-white/25 bg-[#121315]/85 px-5 py-2.5 shadow-2xl backdrop-blur-xl">
-                  {activeCall.callType === 'video' && activeCall.status === 'ringing' && (
+                  {activeCall.callType === 'video' && (
                     <button
                       type="button"
-                      onClick={() => setFacingMode(m => (m === 'user' ? 'environment' : 'user'))}
-                      className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-                      title="Flip camera"
-                      aria-label="Flip camera"
+                      onClick={switchCameraFacing}
+                      className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 active:scale-95"
+                      title={facingMode === 'user' ? 'Switch to Back Camera' : 'Switch to Front Camera'}
+                      aria-label={facingMode === 'user' ? 'Switch to Back Camera' : 'Switch to Front Camera'}
                     >
                       <RefreshCw size={19} />
                     </button>
