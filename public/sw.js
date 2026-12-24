@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mistry-gems-v5'
+const CACHE_NAME = 'mistry-gems-v6'
 const APP_SHELL = ['/', '/manifest.json', '/logo-icon.png', '/notification-sound.mp3', '/call-ringtone.mp3']
 
 self.addEventListener('install', (event) => {
@@ -44,7 +44,10 @@ self.addEventListener('push', (event) => {
     ...(isIncomingCall
       ? {
           actions: [
-            { action: 'accept', title: 'Accept Call' },
+            {
+              action: 'accept',
+              title: payload.callType === 'video' ? 'Answer Video Call' : 'Answer Voice Call',
+            },
             { action: 'decline', title: 'Decline' },
           ],
         }

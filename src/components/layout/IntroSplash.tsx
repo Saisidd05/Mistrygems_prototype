@@ -5,19 +5,15 @@ import StrokeInterlockLogoPreloader from '../ui/stroke-interlock-logo-preloader'
 export function IntroSplash() {
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return false
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) return false
-    return !sessionStorage.getItem('mg_intro_seen')
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   })
 
   const finishIntro = useCallback(() => {
-    sessionStorage.setItem('mg_intro_seen', '1')
     setVisible(false)
   }, [])
 
   useEffect(() => {
     if (!visible) return
-    sessionStorage.setItem('mg_intro_seen', '1')
     const safetyTimer = window.setTimeout(finishIntro, 2700)
     return () => window.clearTimeout(safetyTimer)
   }, [visible, finishIntro])

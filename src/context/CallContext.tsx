@@ -3,13 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Camera,
-  Copy,
   ExternalLink,
   Mic,
   MicOff,
   Phone,
   PhoneIncoming,
   PhoneOff,
+  RefreshCw,
   ShieldCheck,
   Video,
   VideoOff,
@@ -96,9 +96,11 @@ function buildVideoMeetingUrl(callId: string, displayName: string) {
     'config.startWithAudioMuted=false',
     'config.startWithVideoMuted=false',
     'config.disableDeepLinking=true',
+    'config.toolbarButtons=["microphone","camera","toggle-camera","fullscreen","tileview","desktop"]',
     'interfaceConfig.SHOW_JITSI_WATERMARK=false',
     'interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false',
     'interfaceConfig.MOBILE_APP_PROMO=false',
+    'interfaceConfig.HIDE_INVITE_MORE_HEADER=true',
   ].join('&')
   return `https://meet.ffmuc.net/${room}#${hashParams}`
 }
@@ -203,9 +205,12 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null)
   const [micMuted, setMicMuted] = useState(false)
   const [cameraOff, setCameraOff] = useState(false)
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
 
   const callIframeRef = useRef<HTMLIFrameElement | null>(null)
+  const ringingVideoRef = useRef<HTMLVideoElement | null>(null)
+  const ringingStreamRef = useRef<MediaStream | null>(null)
   const ringtoneRef = useRef<HTMLAudioElement | null>(null)
   const activeCallRef = useRef<ActiveCallState | null>(null)
   activeCallRef.current = activeCall
@@ -243,13 +248,24 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const stopRingingPreview = useCallback(() => {
+    if (ringingStreamRef.current) {
+      ringingStreamRef.current.getTracks().forEach(track => track.stop())
+      ringingStreamRef.current = null
+    }
+    if (ringingVideoRef.current) {
+      ringingVideoRef.current.srcObject = null
+    }
+  }, [])
+
   const cleanupCall = useCallback(() => {
     stopRingtone()
+    stopRingingPreview()
     setActiveCall(null)
     setMicMuted(false)
     setCameraOff(false)
     setElapsedSeconds(0)
-  }, [stopRingtone])
+  }, [stopRingtone, stopRingingPreview])
 
   const endCall = useCallback(async (notifyServer = true) => {
     const current = activeCallRef.current
@@ -308,11 +324,19 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  // Open pre-call "Allow & Continue" prompt
+  // Open pre-call "Allow & Continue" prompt (and ensure browser push is subscribed for background calls)
   const startCall = useCallback((params: StartCallParams) => {
     if (activeCallRef.current) {
       showToast('You are already in an active call.', 'info')
       return
+    }
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      void Notification.requestPermission().then(res => {
+        if (res === 'granted') {
+          window.dispatchEvent(new Event('mistry-notif-permission-granted'))
+          void subscribeBrowserToBackgroundPush()
+        }
+      }).catch(() => {})
     }
     setPermissionError(null)
     setPendingOutgoing(params)
@@ -428,7 +452,35 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer)
   }, [activeCall?.callId, activeCall?.status])
 
-  // Subscribe signed-in user to background Web Push so calls arrive even when website is closed
+  // WhatsApp-style live local camera preview while an outgoing video call is ringing
+  useEffect(() => {
+    if (!activeCall || activeCall.callType !== 'video' || activeCall.status !== 'ringing' || cameraOff) {
+      stopRingingPreview()
+      return
+    }
+    let cancelled = false
+    void navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode }, audio: false })
+      .then(stream => {
+        if (cancelled) {
+          stream.getTracks().forEach(t => t.stop())
+          return
+        }
+        ringingStreamRef.current = stream
+        if (ringingVideoRef.current) {
+          ringingVideoRef.current.srcObject = stream
+          void ringingVideoRef.current.play().catch(() => {})
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+      stopRingingPreview()
+    }
+  }, [activeCall?.callId, activeCall?.callType, activeCall?.status, cameraOff, facingMode, stopRingingPreview])
+
+  // Subscribe signed-in user to background Web Push so calls arrive even when website is closed (mobile & laptop)
   useEffect(() => {
     if (!isAuthenticated || !user) return
     void subscribeBrowserToBackgroundPush()
@@ -436,9 +488,16 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     const onPermissionGranted = () => {
       void subscribeBrowserToBackgroundPush()
     }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void subscribeBrowserToBackgroundPush()
+      }
+    }
     window.addEventListener('mistry-notif-permission-granted', onPermissionGranted)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.removeEventListener('mistry-notif-permission-granted', onPermissionGranted)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [isAuthenticated, user])
 
@@ -599,6 +658,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
         if (data.status === 'accepted' && current.status !== 'connected') {
           stopRingtone()
+          stopRingingPreview()
           setActiveCall(prev => (prev ? { ...prev, status: 'connected' } : prev))
         }
       } catch {
@@ -612,7 +672,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [activeCall?.callId, cleanupCall, stopRingtone, triggerNotification])
+  }, [activeCall?.callId, cleanupCall, stopRingtone, stopRingingPreview, triggerNotification])
 
   useEffect(() => {
     return () => cleanupCall()
@@ -842,7 +902,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   <div className="flex items-center gap-2">
                     <img src="/logo-icon.png" alt="Mistry Gems" className="h-5 w-5 rounded-md bg-white/95 p-0.5 object-contain shadow-sm" />
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0B1F4D]">
-                      {activeCall.callType === 'video' ? 'Mistry Gems Meet' : 'Mistry Gems'}
+                      {activeCall.callType === 'video' ? 'Mistry Gems Video Call' : 'Mistry Gems'}
                     </span>
                   </div>
                   <h3 className="mt-0.5 truncate font-heading text-base font-extrabold" style={{ color: '#111111' }}>
@@ -851,51 +911,37 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   <p className="text-xs font-semibold text-[#0B1F4D]">
                     {activeCall.status === 'ringing'
                       ? 'Ringing…'
-                      : `${activeCall.callType === 'video' ? 'Live Video Meeting' : 'Voice Call'} · ${formatDuration(elapsedSeconds)}`}
+                      : `${activeCall.callType === 'video' ? 'Video Call' : 'Voice Call'} · ${formatDuration(elapsedSeconds)}`}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
                   {activeCall.callType === 'video' && activeCall.status === 'connected' && callIframeUrl && (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const shareLink = callIframeUrl.split('#')[0]
-                          void navigator.clipboard?.writeText(shareLink).then(() => {
-                            showToast('Meeting link copied! Share it to invite others.', 'success')
-                          }).catch(() => {})
-                        }}
-                        className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#111111] transition-colors hover:bg-white"
-                        title="Copy meeting link"
-                      >
-                        <Copy size={12} />
-                        <span>Copy Link</span>
-                      </button>
                       <a
                         href={callIframeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-full border border-[#111111]/15 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-[#111111] transition-colors hover:bg-white"
-                        title="Open meeting in full tab"
+                        title="Open video call in full window"
                       >
                         <ExternalLink size={12} />
-                        <span className="hidden sm:inline">Full Tab</span>
+                        <span className="hidden sm:inline">Expand</span>
                       </a>
                       <button
                         type="button"
                         onClick={() => void endCall(true)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-red-500 px-4 py-1.5 text-xs font-bold text-white shadow-md transition-colors hover:bg-red-600"
-                        title="End meeting"
+                        title="End video call"
                       >
                         <PhoneOff size={14} />
-                        <span>End Meeting</span>
+                        <span>End Call</span>
                       </button>
                     </>
                   )}
                   {!(activeCall.callType === 'video' && activeCall.status === 'connected') && (
                     <span className="rounded-full border border-[#111111]/15 bg-white/70 px-3 py-1 text-[11px] font-bold text-[#111111] backdrop-blur-md">
-                      {activeCall.callType === 'video' ? 'Video Meeting' : 'Voice Call'}
+                      {activeCall.callType === 'video' ? 'Video Call' : 'Voice Call'}
                     </span>
                   )}
                 </div>
@@ -903,15 +949,29 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
               {/* Main media stage */}
               <div
-                className="relative flex flex-1 items-center justify-center"
+                className="relative flex flex-1 items-center justify-center overflow-hidden"
                 style={{ background: 'linear-gradient(135deg, #99D6F2 0%, #EFE6FC 50%, #FFB58A 100%)' }}
               >
-                {/* Live Google Meet-style Jitsi Video Meeting (for video) or VDO.Ninja audio room (for voice) */}
+                {/* WhatsApp-style full-screen self camera preview while ringing on a video call */}
+                {activeCall.callType === 'video' && activeCall.status === 'ringing' && !cameraOff && (
+                  <video
+                    ref={ringingVideoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    className={`absolute inset-0 h-full w-full object-cover ${facingMode === 'user' ? '-scale-x-100' : ''}`}
+                  />
+                )}
+                {activeCall.callType === 'video' && activeCall.status === 'ringing' && !cameraOff && (
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/55" />
+                )}
+
+                {/* Live Video Call / Voice Call stream once answered */}
                 {callIframeUrl && (
                   <iframe
                     ref={callIframeRef}
                     src={callIframeUrl}
-                    title={activeCall.callType === 'video' ? 'Mistry Gems Video Meeting' : 'Mistry Gems Voice Call'}
+                    title={activeCall.callType === 'video' ? 'Mistry Gems Video Call' : 'Mistry Gems Voice Call'}
                     allow="camera *; microphone *; autoplay *; fullscreen *; display-capture *; speaker-selection *"
                     allowFullScreen
                     className={
@@ -922,20 +982,30 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                   />
                 )}
 
-                {/* Pastel Branded Call Stage (shown while ringing, and throughout Voice Calls) */}
+                {/* WhatsApp-style Ringing / Voice Call Stage */}
                 {(activeCall.callType === 'audio' || activeCall.status !== 'connected') && (
                   <div className="relative z-10 flex flex-col items-center justify-center gap-4 px-6 text-center">
                     <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-[#0B1F4D] text-3xl font-extrabold text-white shadow-2xl ring-4 ring-white/70">
                       {getInitials(activeCall.peerName)}
                       {activeCall.status === 'ringing' && (
-                        <span className="absolute inset-0 rounded-full border-2 border-[#0B1F4D]/50 animate-ping" />
+                        <span className="absolute inset-0 rounded-full border-2 border-white/70 animate-ping" />
                       )}
                     </div>
                     <div>
-                      <p className="text-lg font-extrabold text-[#111111]">{activeCall.peerName}</p>
-                      <p className="mt-1 text-xs font-semibold text-[#3A3A40]">
+                      <p
+                        className={`text-lg font-extrabold ${
+                          activeCall.callType === 'video' && !cameraOff ? 'text-white drop-shadow' : 'text-[#111111]'
+                        }`}
+                      >
+                        {activeCall.peerName}
+                      </p>
+                      <p
+                        className={`mt-1 text-xs font-semibold ${
+                          activeCall.callType === 'video' && !cameraOff ? 'text-white/90 drop-shadow' : 'text-[#3A3A40]'
+                        }`}
+                      >
                         {activeCall.status === 'ringing'
-                          ? `Calling ${activeCall.peerName}…`
+                          ? `Ringing ${activeCall.peerName}…`
                           : `Live Voice Connected · ${formatDuration(elapsedSeconds)}`}
                       </p>
                       {activeCall.status === 'connected' && (
@@ -949,48 +1019,62 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
-              {/* Bottom Controls Bar (hidden during live Video Meeting since Jitsi Meet provides native GMeet controls: mic, cam, screen share, tile view, chat, raise hand) */}
+              {/* WhatsApp-style Floating Bottom Controls Pill (for Voice Calls & Video Ringing) */}
               {!(activeCall.callType === 'video' && activeCall.status === 'connected') && (
-                <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-4">
-                  <button
-                    type="button"
-                    onClick={toggleMic}
-                    className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
-                      micMuted
-                        ? 'border-red-500/50 bg-red-500 text-white'
-                        : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
-                    }`}
-                    title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
-                    aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
-                  >
-                    {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
-                  </button>
+                <div className="absolute bottom-6 left-0 right-0 z-20 flex items-center justify-center">
+                  <div className="flex items-center gap-3.5 rounded-full border border-white/25 bg-[#121315]/80 px-5 py-2.5 shadow-2xl backdrop-blur-xl">
+                    {activeCall.callType === 'video' && (
+                      <button
+                        type="button"
+                        onClick={() => setFacingMode(m => (m === 'user' ? 'environment' : 'user'))}
+                        className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                        title="Flip camera"
+                        aria-label="Flip camera"
+                      >
+                        <RefreshCw size={19} />
+                      </button>
+                    )}
 
-                  {activeCall.callType === 'video' && (
+                    {activeCall.callType === 'video' && (
+                      <button
+                        type="button"
+                        onClick={toggleCamera}
+                        className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
+                          cameraOff
+                            ? 'bg-red-500 text-white'
+                            : 'bg-white/15 text-white hover:bg-white/25'
+                        }`}
+                        title={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                        aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                      >
+                        {cameraOff ? <VideoOff size={20} /> : <Video size={20} />}
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={toggleCamera}
-                      className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-colors ${
-                        cameraOff
-                          ? 'border-red-500/50 bg-red-500 text-white'
-                          : 'border-white/50 bg-[#111111]/85 text-white hover:bg-[#111111]'
+                      onClick={toggleMic}
+                      className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
+                        micMuted
+                          ? 'bg-red-500 text-white'
+                          : 'bg-white/15 text-white hover:bg-white/25'
                       }`}
-                      title={cameraOff ? 'Turn camera on' : 'Turn camera off'}
-                      aria-label={cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                      title={micMuted ? 'Unmute microphone' : 'Mute microphone'}
+                      aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
                     >
-                      {cameraOff ? <VideoOff size={20} /> : <Video size={20} />}
+                      {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => void endCall(true)}
-                    className="flex h-12 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition-colors hover:bg-red-600"
-                    title="End call"
-                    aria-label="End call"
-                  >
-                    <PhoneOff size={20} />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => void endCall(true)}
+                      className="flex h-12 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition-colors hover:bg-red-600"
+                      title="End call"
+                      aria-label="End call"
+                    >
+                      <PhoneOff size={20} />
+                    </button>
+                  </div>
                 </div>
               )}
             </motion.div>

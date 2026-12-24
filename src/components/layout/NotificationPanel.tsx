@@ -139,7 +139,7 @@ export function NotificationPanel({ onClose }: Props) {
 
       {notificationPermission === 'default' && (
         <div className="flex items-center justify-between gap-2 border-b border-[#323232]/15 bg-[#323232]/5 px-4 py-2.5">
-          <span className="text-[11px] font-medium text-[#323232]">Enable browser pop-up alerts</span>
+          <span className="text-[11px] font-medium text-[#323232]">Enable mobile &amp; laptop call pop-ups</span>
           <button
             type="button"
             onClick={() => void handleEnablePopups()}
